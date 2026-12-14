@@ -4,5 +4,6 @@
         @foreach(['shifts'=>'Shifts','charge-categories'=>'Charge Categories','charges'=>'Charges','floors'=>'Floors','bed-types'=>'Bed Types','bed-groups'=>'Bed Groups','beds'=>'Beds','tpa-organizations'=>'TPA Organizations'] as $key=>$label)
             <a class="p-3 border rounded hover:bg-gray-50" href="{{ route('masters.'.$key.'.index') }}">{{ $label }}</a>
         @endforeach
+        <a class="p-3 border rounded hover:bg-gray-50" href="{{ route('masters.doctor-schedules.index') }}">Doctor Schedules</a>
     </div></div></div>
 </x-app-layout>

@@ -5,6 +5,7 @@ namespace App\Modules\Appointment\Services;
 use App\Models\Appointment;
 use App\Models\DoctorSchedule;
 use App\Models\Patient;
+use App\Modules\Billing\Services\InvoiceService;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -13,7 +14,10 @@ use Illuminate\Validation\ValidationException;
 
 class AppointmentService
 {
-    public function __construct(private readonly SequenceGenerator $sequences) {}
+    public function __construct(
+        private readonly SequenceGenerator $sequences,
+        private readonly InvoiceService $invoices,
+    ) {}
 
     public function create(array $data): Appointment
     {
@@ -24,6 +28,7 @@ class AppointmentService
             }
 
             $date = Carbon::parse($data['appointment_date']);
+            $this->lockDoctorDay($data['doctor_id'], $date);
             $this->assertScheduleAllows($data, $date);
 
             $token = (int) (Appointment::query()
@@ -34,7 +39,7 @@ class AppointmentService
 
             $this->assertNoConflict($data, $date);
 
-            return Appointment::create([
+            $appointment = Appointment::create([
                 'branch_id' => $data['branch_id'] ?? null,
                 'appointment_no' => $this->sequences->next('APT'),
                 'patient_id' => $data['patient_id'],
@@ -45,25 +50,70 @@ class AppointmentService
                 'start_time' => $data['start_time'] ?? null,
                 'end_time' => $data['end_time'] ?? null,
                 'queue_token' => $token,
-                'status' => $data['status'] ?? 'scheduled',
+                'status' => $data['status'] ?? Appointment::STATUS_SCHEDULED,
                 'source' => $data['source'] ?? 'front_office',
+                'fee' => $data['fee'] ?? 0,
                 'reason' => $data['reason'] ?? null,
                 'notes' => $data['notes'] ?? null,
                 'created_by' => Auth::id(),
             ]);
+
+            $fee = (float) ($data['fee'] ?? 0);
+            if ($fee > 0) {
+                $invoice = $this->invoices->create([
+                    'patient_id' => $appointment->patient_id,
+                    'case_reference_id' => $appointment->case_reference_id,
+                    'visit_type' => 'appointment',
+                    'invoice_date' => $appointment->appointment_date->toDateString(),
+                    'notes' => 'Appointment fee '.$appointment->appointment_no,
+                    'items' => [[
+                        'description' => 'Appointment fee ('.$appointment->appointment_no.')',
+                        'quantity' => '1',
+                        'unit_price' => (string) $fee,
+                    ]],
+                ]);
+                $appointment->update(['invoice_id' => $invoice->id]);
+            }
+
+            return $appointment->fresh(['invoice', 'patient', 'doctor']);
         });
     }
 
     public function updateStatus(Appointment $appointment, string $status): Appointment
     {
+        if ($status === $appointment->status) {
+            return $appointment;
+        }
+        if (! $appointment->canTransitionTo($status)) {
+            throw ValidationException::withMessages([
+                'status' => "Invalid status transition: {$appointment->status} -> {$status}.",
+            ]);
+        }
         $appointment->update(['status' => $status]);
 
         return $appointment->fresh();
     }
 
+    private function lockDoctorDay(int $doctorId, Carbon $date): void
+    {
+        // lock existing appointments for doctor/day to serialize capacity checks
+        Appointment::query()
+            ->where('doctor_id', $doctorId)
+            ->whereDate('appointment_date', $date->toDateString())
+            ->lockForUpdate()
+            ->get();
+        // also lock matching schedule rows if any
+        DoctorSchedule::query()
+            ->where('doctor_id', $doctorId)
+            ->where('weekday', (int) $date->dayOfWeek)
+            ->where('is_active', true)
+            ->lockForUpdate()
+            ->get();
+    }
+
     private function assertScheduleAllows(array $data, Carbon $date): void
     {
-        $weekday = (int) $date->dayOfWeek; // 0=Sun
+        $weekday = (int) $date->dayOfWeek;
         $scheduleQuery = DoctorSchedule::query()
             ->where('doctor_id', $data['doctor_id'])
             ->where('weekday', $weekday)
@@ -75,15 +125,14 @@ class AppointmentService
 
         $schedules = $scheduleQuery->get();
         if ($schedules->isEmpty()) {
-            // allow booking if no schedule configured (MVP flexibility) but keep note in validation? no - be permissive
-            return;
+            return; // MVP flexibility when no schedule configured
         }
 
         $max = (int) $schedules->sum('max_patients');
         $count = Appointment::query()
             ->where('doctor_id', $data['doctor_id'])
             ->whereDate('appointment_date', $date->toDateString())
-            ->whereNotIn('status', ['cancelled', 'no_show'])
+            ->whereNotIn('status', [Appointment::STATUS_CANCELLED, Appointment::STATUS_NO_SHOW])
             ->count();
 
         if ($max > 0 && $count >= $max) {
@@ -96,7 +145,7 @@ class AppointmentService
         $query = Appointment::query()
             ->where('doctor_id', $data['doctor_id'])
             ->whereDate('appointment_date', $date->toDateString())
-            ->whereNotIn('status', ['cancelled', 'no_show']);
+            ->whereNotIn('status', [Appointment::STATUS_CANCELLED, Appointment::STATUS_NO_SHOW]);
 
         if (! empty($data['start_time'])) {
             $query->where('start_time', $data['start_time']);

@@ -9,17 +9,22 @@ use App\Models\Staff;
 use App\Modules\Appointment\Http\Requests\StoreAppointmentRequest;
 use App\Modules\Appointment\Http\Requests\UpdateAppointmentStatusRequest;
 use App\Modules\Appointment\Services\AppointmentService;
+use App\Modules\Billing\Http\Requests\StorePaymentRequest;
+use App\Modules\Billing\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class AppointmentController extends Controller
 {
-    public function __construct(private readonly AppointmentService $service) {}
+    public function __construct(
+        private readonly AppointmentService $service,
+        private readonly PaymentService $payments,
+    ) {}
 
     public function index(Request $request): View
     {
-        $q = Appointment::query()->with(['patient', 'doctor'])->latest('appointment_date')->latest();
+        $q = Appointment::query()->with(['patient', 'doctor', 'invoice'])->latest('appointment_date')->latest();
         if ($date = $request->string('date')->toString()) {
             $q->whereDate('appointment_date', $date);
         }
@@ -49,7 +54,7 @@ class AppointmentController extends Controller
 
     public function show(Appointment $appointment): View
     {
-        $appointment->load(['patient', 'doctor', 'schedule.shift', 'caseReference', 'creator']);
+        $appointment->load(['patient', 'doctor', 'schedule.shift', 'caseReference', 'creator', 'invoice.payments']);
 
         return view('appointments.show', compact('appointment'));
     }
@@ -59,5 +64,15 @@ class AppointmentController extends Controller
         $this->service->updateStatus($appointment, $request->validated()['status']);
 
         return back()->with('status', 'Appointment status updated.');
+    }
+
+    public function storePayment(StorePaymentRequest $request, Appointment $appointment): RedirectResponse
+    {
+        if (! $appointment->invoice_id) {
+            return back()->withErrors(['payment' => 'No invoice linked to this appointment.']);
+        }
+        $this->payments->record($appointment->invoice()->firstOrFail(), $request->validated());
+
+        return back()->with('status', 'Payment recorded.');
     }
 }

@@ -21,6 +21,7 @@ class StoreAppointmentRequest extends FormRequest
             'start_time' => ['nullable', 'date_format:H:i'],
             'end_time' => ['nullable', 'date_format:H:i', 'after:start_time'],
             'source' => ['nullable', 'string', 'max:30'],
+            'fee' => ['nullable', 'numeric', 'min:0'],
             'reason' => ['nullable', 'string'],
             'notes' => ['nullable', 'string'],
         ];

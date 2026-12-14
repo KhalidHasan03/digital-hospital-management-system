@@ -110,6 +110,26 @@
                 {{ __('Patients') }}
             </x-responsive-nav-link>
             @endcan
+            @can('appointments.view')
+            <x-responsive-nav-link :href="route('appointments.index')" :active="request()->routeIs('appointments.*')">
+                {{ __('Appointments') }}
+            </x-responsive-nav-link>
+            @endcan
+            @can('opd.view')
+            <x-responsive-nav-link :href="route('opd.visits.index')" :active="request()->routeIs('opd.*')">
+                {{ __('OPD') }}
+            </x-responsive-nav-link>
+            @endcan
+            @can('front-office.view')
+            <x-responsive-nav-link :href="route('front-office.visitors.index')" :active="request()->routeIs('front-office.*')">
+                {{ __('Front Office') }}
+            </x-responsive-nav-link>
+            @endcan
+            @can('billing.view')
+            <x-responsive-nav-link :href="route('billing.invoices.index')" :active="request()->routeIs('billing.*')">
+                {{ __('Billing') }}
+            </x-responsive-nav-link>
+            @endcan
             @can('staff.view')
             <x-responsive-nav-link :href="route('staff.index')" :active="request()->routeIs('staff.*')">
                 {{ __('Staff') }}

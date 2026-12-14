@@ -7,19 +7,28 @@ use App\Models\Appointment;
 use App\Models\OpdVisit;
 use App\Models\Patient;
 use App\Models\Staff;
+use App\Modules\Case\Services\CaseService;
+use App\Modules\Opd\Http\Requests\StoreOpdCheckupRequest;
 use App\Modules\Opd\Http\Requests\StoreOpdVisitRequest;
+use App\Modules\Opd\Http\Requests\StorePrescriptionRequest;
+use App\Modules\Opd\Services\OpdClinicalService;
 use App\Modules\Opd\Services\OpdService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class OpdVisitController extends Controller
 {
-    public function __construct(private readonly OpdService $service) {}
+    public function __construct(
+        private readonly OpdService $service,
+        private readonly CaseService $cases,
+        private readonly OpdClinicalService $clinical,
+    ) {}
 
     public function index(Request $request): View
     {
-        $q = OpdVisit::query()->with(['patient', 'doctor', 'appointment'])->latest('visit_at');
+        $q = OpdVisit::query()->with(['patient', 'doctor', 'appointment', 'caseReference'])->latest('visit_at');
         if ($search = $request->string('q')->toString()) {
             $q->where(function ($qq) use ($search) {
                 $qq->where('opd_no', 'like', "%{$search}%")
@@ -39,8 +48,13 @@ class OpdVisitController extends Controller
         if ($request->integer('appointment_id')) {
             $appointment = Appointment::with(['patient', 'doctor'])->find($request->integer('appointment_id'));
         }
+        $openCases = collect();
+        $patientId = old('patient_id', $appointment?->patient_id);
+        if ($patientId) {
+            $openCases = $this->cases->openCasesForPatient((int) $patientId);
+        }
 
-        return view('opd.create', compact('patients', 'doctors', 'appointment'));
+        return view('opd.create', compact('patients', 'doctors', 'appointment', 'openCases'));
     }
 
     public function store(StoreOpdVisitRequest $request): RedirectResponse
@@ -52,8 +66,42 @@ class OpdVisitController extends Controller
 
     public function show(OpdVisit $visit): View
     {
-        $visit->load(['patient', 'doctor', 'appointment', 'caseReference', 'invoice', 'creator']);
+        $visit->load(['patient', 'doctor', 'appointment', 'caseReference', 'invoice', 'creator', 'checkups.doctor', 'prescriptions.items', 'prescriptions.doctor']);
+        $this->clinical->auditView($visit->patient_id, 'opd_visit');
 
         return view('opd.show', compact('visit'));
+    }
+
+    public function storeCheckup(StoreOpdCheckupRequest $request, OpdVisit $visit): RedirectResponse
+    {
+        $this->clinical->saveCheckup($visit, $request->validated());
+
+        return redirect()->route('opd.visits.show', $visit)->with('status', 'Checkup saved.');
+    }
+
+    public function storePrescription(StorePrescriptionRequest $request, OpdVisit $visit): RedirectResponse
+    {
+        $this->clinical->savePrescription($visit, $request->validated());
+
+        return redirect()->route('opd.visits.show', $visit)->with('status', 'Prescription saved.');
+    }
+
+    public function printPrescription(OpdVisit $visit, int $prescription): View
+    {
+        $visit->load(['patient', 'doctor', 'caseReference']);
+        $prescription = $visit->prescriptions()->with('items', 'doctor')->findOrFail($prescription);
+        $this->clinical->auditPrint($visit->patient_id, 'prescription');
+
+        return view('opd.prescription-print', compact('visit', 'prescription'));
+    }
+
+    public function prescriptionPdf(OpdVisit $visit, int $prescription)
+    {
+        $visit->load(['patient', 'doctor', 'caseReference']);
+        $prescription = $visit->prescriptions()->with('items', 'doctor')->findOrFail($prescription);
+        $this->clinical->auditPrint($visit->patient_id, 'prescription_pdf');
+        $pdf = Pdf::loadView('opd.prescription-print', compact('visit', 'prescription'));
+
+        return $pdf->download($prescription->prescription_no.'.pdf');
     }
 }

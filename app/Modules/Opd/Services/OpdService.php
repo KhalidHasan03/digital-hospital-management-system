@@ -5,6 +5,7 @@ namespace App\Modules\Opd\Services;
 use App\Models\Appointment;
 use App\Models\OpdVisit;
 use App\Models\Patient;
+use App\Modules\Case\Services\CaseService;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class OpdService
 {
-    public function __construct(private readonly SequenceGenerator $sequences) {}
+    public function __construct(
+        private readonly SequenceGenerator $sequences,
+        private readonly CaseService $cases,
+    ) {}
 
     public function create(array $data): OpdVisit
     {
@@ -27,11 +31,14 @@ class OpdService
                 $appointment = Appointment::query()->lockForUpdate()->findOrFail($data['appointment_id']);
             }
 
+            $caseId = $data['case_reference_id'] ?? $appointment?->case_reference_id;
+            $case = $this->cases->openOrReuse($patient->id, 'opd', $caseId ? (int) $caseId : null);
+
             $visit = OpdVisit::create([
                 'branch_id' => $data['branch_id'] ?? null,
                 'opd_no' => $this->sequences->next('OPD'),
                 'appointment_id' => $appointment?->id,
-                'case_reference_id' => $data['case_reference_id'] ?? $appointment?->case_reference_id,
+                'case_reference_id' => $case->id,
                 'patient_id' => $patient->id,
                 'doctor_id' => $data['doctor_id'],
                 'visit_at' => $data['visit_at'] ?? now(),
@@ -45,10 +52,13 @@ class OpdService
             ]);
 
             if ($appointment) {
-                $appointment->update(['status' => 'checked_in']);
+                $appointment->update([
+                    'status' => $appointment->canTransitionTo(Appointment::STATUS_CHECKED_IN) ? Appointment::STATUS_CHECKED_IN : $appointment->status,
+                    'case_reference_id' => $appointment->case_reference_id ?: $case->id,
+                ]);
             }
 
-            return $visit->fresh(['patient', 'doctor', 'appointment', 'invoice']);
+            return $visit->fresh(['patient', 'doctor', 'appointment', 'invoice', 'caseReference']);
         });
     }
 }
