@@ -20,6 +20,21 @@
                         {{ __('Patients') }}
                     </x-nav-link>
                     @endcan
+                    @can('appointments.view')
+                    <x-nav-link :href="route('appointments.index')" :active="request()->routeIs('appointments.*')">
+                        {{ __('Appointments') }}
+                    </x-nav-link>
+                    @endcan
+                    @can('opd.view')
+                    <x-nav-link :href="route('opd.visits.index')" :active="request()->routeIs('opd.*')">
+                        {{ __('OPD') }}
+                    </x-nav-link>
+                    @endcan
+                    @can('front-office.view')
+                    <x-nav-link :href="route('front-office.visitors.index')" :active="request()->routeIs('front-office.*')">
+                        {{ __('Front Office') }}
+                    </x-nav-link>
+                    @endcan
                     @can('billing.view')
                     <x-nav-link :href="route('billing.invoices.index')" :active="request()->routeIs('billing.*')">
                         {{ __('Billing') }}
