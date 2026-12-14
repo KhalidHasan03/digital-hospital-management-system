@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Models\Bed;
 use App\Models\BedAllotment;
@@ -33,7 +33,7 @@ function makeBed(string $name = 'Bed-1', string $status = 'available'): Bed
     $type = BedType::create(['name' => 'Type '.rand(1, 9999), 'is_active' => true]);
     $group = BedGroup::create(['name' => 'Ward '.rand(1, 9999), 'floor_id' => $floor->id, 'bed_type_id' => $type->id, 'is_active' => true]);
 
-    return Bed::create(['name' => $name, 'bed_group_id' => $group->id, 'bed_type_id' => $type->id, 'daily_charge' => 1000, 'status' => $status, 'is_active' => true]);
+    return Bed::create(['name' => $name.'-'.rand(1, 9999), 'bed_group_id' => $group->id, 'bed_type_id' => $type->id, 'daily_charge' => 1000, 'status' => $status, 'is_active' => true]);
 }
 
 test('ipd admit creates admission case and occupies bed', function () {
@@ -111,9 +111,97 @@ test('deceased or inactive patient cannot be admitted', function () {
         ->toThrow(ValidationException::class);
 });
 
+test('patient with active admission cannot be admitted again', function () {
+    $doctor = makeIpdDoctor();
+    $patient = Patient::factory()->create();
+    $bed1 = makeBed('B1');
+    $bed2 = makeBed('B2');
+    $svc = app(IpdAdmissionService::class);
+    $svc->admit(['patient_id' => $patient->id, 'doctor_id' => $doctor->id, 'bed_id' => $bed1->id]);
+
+    expect(fn () => $svc->admit(['patient_id' => $patient->id, 'doctor_id' => $doctor->id, 'bed_id' => $bed2->id]))
+        ->toThrow(ValidationException::class);
+});
+
+test('transfer and discharge reject invalid admission state', function () {
+    $doctor = makeIpdDoctor();
+    $patient = Patient::factory()->create();
+    $bed1 = makeBed('B1');
+    $bed2 = makeBed('B2');
+    $svc = app(IpdAdmissionService::class);
+    $admission = $svc->admit(['patient_id' => $patient->id, 'doctor_id' => $doctor->id, 'bed_id' => $bed1->id]);
+    $svc->discharge($admission, ['discharge_at' => now()->addDay()]);
+
+    expect(fn () => $svc->transferBed($admission->fresh(), $bed2->id))->toThrow(ValidationException::class);
+    expect(fn () => $svc->discharge($admission->fresh(), ['discharge_at' => now()->addDays(2)]))->toThrow(ValidationException::class);
+});
+
+test('discharge does not close shared ipd case while another admission is active', function () {
+    $doctor = makeIpdDoctor();
+    $patient = Patient::factory()->create();
+    $bed1 = makeBed('B1');
+    $bed2 = makeBed('B2');
+    $svc = app(IpdAdmissionService::class);
+    $a1 = $svc->admit(['patient_id' => $patient->id, 'doctor_id' => $doctor->id, 'bed_id' => $bed1->id]);
+    $svc->discharge($a1, ['discharge_at' => now()->addDay()]);
+
+    // second admission reuses same open IPD case only if still open; discharge closed it, so create new scenario:
+    $patient2 = Patient::factory()->create();
+    $b1 = makeBed('C1');
+    $b2 = makeBed('C2');
+    $first = $svc->admit(['patient_id' => $patient2->id, 'doctor_id' => $doctor->id, 'bed_id' => $b1->id]);
+    $caseId = $first->case_reference_id;
+    // manually create second active admission sharing same case (edge case) to verify safety
+    $second = IpdAdmission::create([
+        'ipd_no' => 'IPDTEST0001', 'patient_id' => $patient2->id, 'case_reference_id' => $caseId, 'doctor_id' => $doctor->id,
+        'admission_at' => now(), 'status' => IpdAdmission::STATUS_ADMITTED,
+    ]);
+    BedAllotment::create(['ipd_admission_id' => $second->id, 'bed_id' => $b2->id, 'patient_id' => $patient2->id, 'allotted_from' => now(), 'is_active' => true]);
+    $b2->update(['status' => 'occupied']);
+
+    $svc->discharge($first->fresh(), ['discharge_at' => now()->addHours(2)]);
+    expect($first->fresh()->caseReference->closed_at)->toBeNull();
+});
+
+test('manual bed master update cannot free occupied bed or fake occupancy', function () {
+    $doctor = makeIpdDoctor();
+    $patient = Patient::factory()->create();
+    $bed = makeBed('B1');
+    $freeBed = makeBed('B2');
+    app(IpdAdmissionService::class)->admit(['patient_id' => $patient->id, 'doctor_id' => $doctor->id, 'bed_id' => $bed->id]);
+
+    $this->put(route('masters.beds.update', $bed->id), [
+        'name' => $bed->name,
+        'bed_group_id' => $bed->bed_group_id,
+        'bed_type_id' => $bed->bed_type_id,
+        'daily_charge' => $bed->daily_charge,
+        'status' => 'available',
+        'is_active' => 1,
+    ])->assertSessionHasErrors('status');
+
+    $this->put(route('masters.beds.update', $freeBed->id), [
+        'name' => $freeBed->name,
+        'bed_group_id' => $freeBed->bed_group_id,
+        'bed_type_id' => $freeBed->bed_type_id,
+        'daily_charge' => $freeBed->daily_charge,
+        'status' => 'occupied',
+        'is_active' => 1,
+    ])->assertSessionHasErrors('status');
+
+    $this->post(route('masters.beds.store'), [
+        'name' => 'ManualOccupied',
+        'bed_group_id' => $freeBed->bed_group_id,
+        'bed_type_id' => $freeBed->bed_type_id,
+        'daily_charge' => 100,
+        'status' => 'occupied',
+        'is_active' => 1,
+    ])->assertSessionHasErrors('status');
+});
+
 test('phase 4 routes require permission', function () {
     $user = User::factory()->create();
     $this->actingAs($user, 'staff');
     $this->get('/ipd/admissions')->assertForbidden();
     $this->get('/beds/status')->assertForbidden();
+    $this->post('/ipd/admissions')->assertForbidden();
 });

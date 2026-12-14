@@ -3,6 +3,7 @@
 namespace App\Modules\MasterData\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\BedAllotment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,6 +24,11 @@ class SimpleMasterController extends Controller
         $model = $request->route('model');
         $resource = $request->route('resource');
         $data = $this->validated($request, $resource);
+
+        if ($resource === 'beds' && ($data['status'] ?? 'available') === 'occupied') {
+            return back()->withErrors(['status' => 'Cannot manually create a bed as occupied without an active allotment.'])->withInput();
+        }
+
         $model::create($data);
 
         return redirect()->route("masters.{$resource}.index")->with('status', 'Created.');
@@ -33,7 +39,29 @@ class SimpleMasterController extends Controller
         $model = $request->route('model');
         $resource = $request->route('resource');
         $item = $model::findOrFail($id);
-        $item->update($this->validated($request, $resource));
+        $data = $this->validated($request, $resource);
+
+        if ($resource === 'beds') {
+            $hasActiveAllotment = BedAllotment::query()
+                ->where('bed_id', $item->id)
+                ->where('is_active', true)
+                ->exists();
+
+            if ($hasActiveAllotment) {
+                if (($data['status'] ?? $item->status) !== 'occupied') {
+                    return back()->withErrors(['status' => 'Cannot change bed status while it has an active allotment. Transfer/discharge the patient first.'])->withInput();
+                }
+                if (array_key_exists('is_active', $data) && ! $data['is_active']) {
+                    return back()->withErrors(['is_active' => 'Cannot deactivate a bed with an active allotment.'])->withInput();
+                }
+            }
+
+            if (! $hasActiveAllotment && ($data['status'] ?? $item->status) === 'occupied') {
+                return back()->withErrors(['status' => 'Cannot manually mark a bed occupied without an active allotment.'])->withInput();
+            }
+        }
+
+        $item->update($data);
 
         return redirect()->route("masters.{$resource}.index")->with('status', 'Updated.');
     }
@@ -42,7 +70,19 @@ class SimpleMasterController extends Controller
     {
         $model = $request->route('model');
         $resource = $request->route('resource');
-        $model::findOrFail($id)->delete();
+        $item = $model::findOrFail($id);
+
+        if ($resource === 'beds') {
+            $hasActiveAllotment = BedAllotment::query()
+                ->where('bed_id', $item->id)
+                ->where('is_active', true)
+                ->exists();
+            if ($hasActiveAllotment) {
+                return back()->withErrors(['bed' => 'Cannot delete a bed with an active allotment.']);
+            }
+        }
+
+        $item->delete();
 
         return redirect()->route("masters.{$resource}.index")->with('status', 'Deleted.');
     }

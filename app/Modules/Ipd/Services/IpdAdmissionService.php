@@ -27,6 +27,15 @@ class IpdAdmissionService
                 throw ValidationException::withMessages(['patient_id' => 'Inactive, deceased, or deleted patients cannot be admitted.']);
             }
 
+            $existingAdmission = IpdAdmission::query()
+                ->where('patient_id', $patient->id)
+                ->where('status', IpdAdmission::STATUS_ADMITTED)
+                ->lockForUpdate()
+                ->exists();
+            if ($existingAdmission) {
+                throw ValidationException::withMessages(['patient_id' => 'Patient already has an active IPD admission.']);
+            }
+
             $bed = Bed::query()->lockForUpdate()->findOrFail($data['bed_id']);
             $occupied = BedAllotment::query()
                 ->where('bed_id', $bed->id)
