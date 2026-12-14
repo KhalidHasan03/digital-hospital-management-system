@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Modules\Billing\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Models\Charge;
+use App\Models\Invoice;
+use App\Models\Patient;
+use App\Modules\Billing\Http\Requests\StoreInvoiceRequest;
+use App\Modules\Billing\Http\Requests\StorePaymentRequest;
+use App\Modules\Billing\Services\InvoiceService;
+use App\Modules\Billing\Services\PaymentService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class InvoiceController extends Controller
+{
+    public function __construct(
+        private readonly InvoiceService $invoices,
+        private readonly PaymentService $payments,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $q = Invoice::query()->with(['patient', 'bill'])->latest();
+        if ($status = $request->string('status')->toString()) {
+            $q->where('status', $status);
+        }
+        if ($search = $request->string('q')->toString()) {
+            $q->where(function ($qq) use ($search) {
+                $qq->where('invoice_no', 'like', "%{$search}%")
+                    ->orWhereHas('patient', fn ($p) => $p->where('name', 'like', "%{$search}%")->orWhere('patient_no', 'like', "%{$search}%"));
+            });
+        }
+
+        $invoices = $q->paginate(15)->withQueryString();
+        $outstandingCount = Invoice::where('due_amount', '>', 0)->count();
+        $outstandingSum = Invoice::where('due_amount', '>', 0)->sum('due_amount');
+
+        return view('billing.invoices.index', compact('invoices', 'search', 'status', 'outstandingCount', 'outstandingSum'));
+    }
+
+    public function create(): View
+    {
+        $patients = Patient::query()->orderBy('name')->limit(200)->get();
+        $charges = Charge::query()->where('is_active', true)->orderBy('name')->get();
+
+        return view('billing.invoices.create', compact('patients', 'charges'));
+    }
+
+    public function store(StoreInvoiceRequest $request): RedirectResponse
+    {
+        $invoice = $this->invoices->create($request->validated());
+
+        return redirect()->route('billing.invoices.show', $invoice)->with('status', 'Invoice created.');
+    }
+
+    public function show(Invoice $invoice): View
+    {
+        $invoice->load(['patient', 'bill', 'items.charge', 'payments.receiver', 'creator']);
+
+        return view('billing.invoices.show', compact('invoice'));
+    }
+
+    public function storePayment(StorePaymentRequest $request, Invoice $invoice): RedirectResponse
+    {
+        $this->payments->record($invoice, $request->validated());
+
+        return redirect()->route('billing.invoices.show', $invoice)->with('status', 'Payment recorded.');
+    }
+
+    public function print(Invoice $invoice): View
+    {
+        $invoice->load(['patient', 'bill', 'items.charge', 'payments', 'creator']);
+
+        return view('billing.invoices.print', compact('invoice'));
+    }
+
+    public function pdf(Invoice $invoice)
+    {
+        $invoice->load(['patient', 'bill', 'items.charge', 'payments', 'creator']);
+        $pdf = Pdf::loadView('billing.invoices.print', compact('invoice'));
+
+        return $pdf->download($invoice->invoice_no.'.pdf');
+    }
+}

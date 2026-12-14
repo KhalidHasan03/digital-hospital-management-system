@@ -20,6 +20,11 @@
                         {{ __('Patients') }}
                     </x-nav-link>
                     @endcan
+                    @can('billing.view')
+                    <x-nav-link :href="route('billing.invoices.index')" :active="request()->routeIs('billing.*')">
+                        {{ __('Billing') }}
+                    </x-nav-link>
+                    @endcan
                     @can('staff.view')
                     <x-nav-link :href="route('staff.index')" :active="request()->routeIs('staff.*')">
                         {{ __('Staff') }}
