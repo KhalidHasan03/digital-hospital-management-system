@@ -30,6 +30,16 @@
                         {{ __('OPD') }}
                     </x-nav-link>
                     @endcan
+                    @can('ipd.view')
+                    <x-nav-link :href="route('ipd.admissions.index')" :active="request()->routeIs('ipd.*')">
+                        {{ __('IPD') }}
+                    </x-nav-link>
+                    @endcan
+                    @can('beds.view')
+                    <x-nav-link :href="route('beds.status')" :active="request()->routeIs('beds.*')">
+                        {{ __('Beds') }}
+                    </x-nav-link>
+                    @endcan
                     @can('front-office.view')
                     <x-nav-link :href="route('front-office.visitors.index')" :active="request()->routeIs('front-office.*')">
                         {{ __('Front Office') }}
@@ -118,6 +128,16 @@
             @can('opd.view')
             <x-responsive-nav-link :href="route('opd.visits.index')" :active="request()->routeIs('opd.*')">
                 {{ __('OPD') }}
+            </x-responsive-nav-link>
+            @endcan
+            @can('ipd.view')
+            <x-responsive-nav-link :href="route('ipd.admissions.index')" :active="request()->routeIs('ipd.*')">
+                {{ __('IPD') }}
+            </x-responsive-nav-link>
+            @endcan
+            @can('beds.view')
+            <x-responsive-nav-link :href="route('beds.status')" :active="request()->routeIs('beds.*')">
+                {{ __('Beds') }}
             </x-responsive-nav-link>
             @endcan
             @can('front-office.view')
