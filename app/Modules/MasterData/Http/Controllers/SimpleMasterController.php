@@ -98,6 +98,8 @@ class SimpleMasterController extends Controller
             'bed-groups' => ['name' => 'required|string|max:100', 'floor_id' => 'required|exists:floors,id', 'bed_type_id' => 'required|exists:bed_types,id', 'description' => 'nullable|string', 'is_active' => 'nullable|boolean'],
             'beds' => ['name' => 'required|string|max:100', 'bed_group_id' => 'required|exists:bed_groups,id', 'bed_type_id' => 'required|exists:bed_types,id', 'daily_charge' => 'nullable|numeric|min:0', 'status' => 'nullable|string|max:20', 'is_active' => 'nullable|boolean'],
             'tpa-organizations' => ['name' => 'required|string|max:150', 'code' => 'nullable|string|max:50', 'contact_person' => 'nullable|string|max:150', 'phone' => 'nullable|string|max:30', 'email' => 'nullable|email|max:255', 'address' => 'nullable|string', 'is_active' => 'nullable|boolean'],
+            'medicine-categories' => ['name' => 'required|string|max:150', 'is_active' => 'nullable|boolean'],
+            'medicine-companies' => ['name' => 'required|string|max:150', 'is_active' => 'nullable|boolean'],
             default => ['name' => 'required|string|max:255', 'is_active' => 'nullable|boolean'],
         };
         $data = $request->validate($rules);

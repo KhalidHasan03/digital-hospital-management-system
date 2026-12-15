@@ -16,6 +16,8 @@ Route::middleware(['auth:staff'])->group(function () {
         'bed-groups' => 'App\\Models\\BedGroup',
         'beds' => 'App\\Models\\Bed',
         'tpa-organizations' => 'App\\Models\\TpaOrganization',
+        'medicine-categories' => 'App\\Models\\MedicineCategory',
+        'medicine-companies' => 'App\\Models\\MedicineCompany',
     ];
 
     foreach ($resources as $name => $model) {

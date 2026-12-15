@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             DemoDataSeeder::class,
             DemoPhase3Seeder::class,
             DemoPhase4Seeder::class,
+            DemoPhase5Seeder::class,
         ]);
     }
 }

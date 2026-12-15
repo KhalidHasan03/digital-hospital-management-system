@@ -40,6 +40,11 @@
                         {{ __('Beds') }}
                     </x-nav-link>
                     @endcan
+                    @can('pharmacy.view')
+                    <x-nav-link :href="route('pharmacy.medicines.index')" :active="request()->routeIs('pharmacy.*')">
+                        {{ __('Pharmacy') }}
+                    </x-nav-link>
+                    @endcan
                     @can('front-office.view')
                     <x-nav-link :href="route('front-office.visitors.index')" :active="request()->routeIs('front-office.*')">
                         {{ __('Front Office') }}
@@ -138,6 +143,11 @@
             @can('beds.view')
             <x-responsive-nav-link :href="route('beds.status')" :active="request()->routeIs('beds.*')">
                 {{ __('Beds') }}
+            </x-responsive-nav-link>
+            @endcan
+            @can('pharmacy.view')
+            <x-responsive-nav-link :href="route('pharmacy.medicines.index')" :active="request()->routeIs('pharmacy.*')">
+                {{ __('Pharmacy') }}
             </x-responsive-nav-link>
             @endcan
             @can('front-office.view')
