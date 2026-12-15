@@ -7,6 +7,7 @@ use App\Models\BedAllotment;
 use App\Models\IpdAdmission;
 use App\Models\Patient;
 use App\Modules\Case\Services\CaseService;
+use App\Modules\Dashboard\Services\DashboardService;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -75,33 +76,49 @@ class IpdAdmissionService
             ]);
 
             $bed->update(['status' => 'occupied']);
+            DashboardService::flush();
 
             return $admission->fresh(['patient', 'doctor', 'caseReference', 'currentBedAllotment.bed']);
         });
     }
 
-    public function transferBed(IpdAdmission $admission, int $newBedId, $when = null, ?string $notes = null): IpdAdmission
+    public function transferBed(IpdAdmission $admission, int|array $bedIdOrData, $transferAt = null, ?string $notes = null): IpdAdmission
     {
-        return DB::transaction(function () use ($admission, $newBedId, $when, $notes) {
+        $data = is_array($bedIdOrData) ? $bedIdOrData : [
+            'bed_id' => $bedIdOrData,
+            'transfer_at' => $transferAt,
+            'notes' => $notes,
+        ];
+
+        return DB::transaction(function () use ($admission, $data) {
             $admission = IpdAdmission::query()->lockForUpdate()->findOrFail($admission->id);
             if ($admission->status !== IpdAdmission::STATUS_ADMITTED) {
                 throw ValidationException::withMessages(['admission' => 'Only admitted patients can be transferred.']);
             }
 
-            $current = BedAllotment::query()->where('ipd_admission_id', $admission->id)->where('is_active', true)->lockForUpdate()->first();
-            $newBed = Bed::query()->lockForUpdate()->findOrFail($newBedId);
-            if ($current && $current->bed_id === $newBed->id) {
-                throw ValidationException::withMessages(['bed_id' => 'Patient is already in this bed.']);
-            }
-            $occupied = BedAllotment::query()->where('bed_id', $newBed->id)->where('is_active', true)->lockForUpdate()->exists();
+            $newBed = Bed::query()->lockForUpdate()->findOrFail($data['bed_id']);
+            $occupied = BedAllotment::query()
+                ->where('bed_id', $newBed->id)
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->exists();
             if ($occupied || $newBed->status === 'occupied' || ! $newBed->is_active) {
                 throw ValidationException::withMessages(['bed_id' => 'Selected bed is not available.']);
             }
 
-            $at = $when ?: now();
+            $current = BedAllotment::query()
+                ->where('ipd_admission_id', $admission->id)
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first();
+
+            $at = $data['transfer_at'] ?? now();
             if ($current) {
-                $current->update(['allotted_to' => $at, 'is_active' => false]);
-                Bed::whereKey($current->bed_id)->update(['status' => 'available']);
+                $current->update([
+                    'allotted_to' => $at,
+                    'is_active' => false,
+                ]);
+                Bed::query()->whereKey($current->bed_id)->update(['status' => 'available']);
             }
 
             BedAllotment::create([
@@ -111,12 +128,14 @@ class IpdAdmissionService
                 'patient_id' => $admission->patient_id,
                 'allotted_from' => $at,
                 'is_active' => true,
-                'notes' => $notes,
+                'notes' => $data['notes'] ?? null,
                 'created_by' => Auth::id(),
             ]);
-            $newBed->update(['status' => 'occupied']);
 
-            return $admission->fresh(['patient', 'doctor', 'caseReference', 'currentBedAllotment.bed', 'bedAllotments.bed']);
+            $newBed->update(['status' => 'occupied']);
+            DashboardService::flush();
+
+            return $admission->fresh(['patient', 'doctor', 'caseReference', 'currentBedAllotment.bed']);
         });
     }
 
@@ -125,23 +144,29 @@ class IpdAdmissionService
         return DB::transaction(function () use ($admission, $data) {
             $admission = IpdAdmission::query()->lockForUpdate()->findOrFail($admission->id);
             if ($admission->status !== IpdAdmission::STATUS_ADMITTED) {
-                throw ValidationException::withMessages(['admission' => 'Only admitted patients can be discharged.']);
+                throw ValidationException::withMessages(['admission' => 'Admission is not active.']);
             }
 
-            $at = $data['discharge_at'] ?? now();
-            $current = BedAllotment::query()->where('ipd_admission_id', $admission->id)->where('is_active', true)->lockForUpdate()->first();
+            $dischargeAt = $data['discharge_at'] ?? now();
+            $current = BedAllotment::query()
+                ->where('ipd_admission_id', $admission->id)
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first();
+
             if ($current) {
-                $current->update(['allotted_to' => $at, 'is_active' => false]);
-                Bed::whereKey($current->bed_id)->update(['status' => 'available']);
+                $current->update(['allotted_to' => $dischargeAt, 'is_active' => false]);
+                Bed::query()->whereKey($current->bed_id)->update(['status' => 'available']);
             }
 
             $admission->update([
                 'status' => IpdAdmission::STATUS_DISCHARGED,
-                'discharge_at' => $at,
-                'discharge_summary' => $data['discharge_summary'] ?? $admission->discharge_summary,
+                'discharge_at' => $dischargeAt,
+                'discharge_summary' => $data['discharge_summary'] ?? null,
                 'notes' => $data['notes'] ?? $admission->notes,
             ]);
 
+            $admission->loadMissing('caseReference');
             if ($admission->caseReference && ! $admission->caseReference->closed_at && $admission->caseReference->type === 'ipd') {
                 $otherActive = IpdAdmission::query()
                     ->where('case_reference_id', $admission->case_reference_id)
@@ -150,11 +175,13 @@ class IpdAdmissionService
                     ->lockForUpdate()
                     ->exists();
                 if (! $otherActive) {
-                    $admission->caseReference->update(['closed_at' => $at]);
+                    $admission->caseReference->update(['closed_at' => $dischargeAt]);
                 }
             }
 
-            return $admission->fresh(['patient', 'doctor', 'caseReference', 'currentBedAllotment.bed', 'bedAllotments.bed']);
+            DashboardService::flush();
+
+            return $admission->fresh(['patient', 'doctor', 'caseReference', 'bedAllotments.bed', 'currentBedAllotment.bed']);
         });
     }
 }

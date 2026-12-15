@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\DoctorSchedule;
 use App\Models\Patient;
 use App\Modules\Billing\Services\InvoiceService;
+use App\Modules\Dashboard\Services\DashboardService;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -75,6 +76,8 @@ class AppointmentService
                 $appointment->update(['invoice_id' => $invoice->id]);
             }
 
+            DashboardService::flush();
+
             return $appointment->fresh(['invoice', 'patient', 'doctor']);
         });
     }
@@ -90,6 +93,7 @@ class AppointmentService
             ]);
         }
         $appointment->update(['status' => $status]);
+        DashboardService::flush();
 
         return $appointment->fresh();
     }

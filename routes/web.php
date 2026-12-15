@@ -1,15 +1,14 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Modules\Dashboard\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect()->route('login');
 });
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth:staff', 'verified'])->name('dashboard');
+Route::get('/dashboard', DashboardController::class)->middleware(['auth:staff', 'verified'])->name('dashboard');
 
 Route::middleware('auth:staff')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

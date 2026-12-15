@@ -61,6 +61,12 @@
                         {{ __('Blood Bank') }}
                     </x-nav-link>
                     @endcan
+
+                    @can('reports.view')
+                    <x-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">
+                        {{ __('Reports') }}
+                    </x-nav-link>
+                    @endcan
                     @can('front-office.view')
                     <x-nav-link :href="route('front-office.visitors.index')" :active="request()->routeIs('front-office.*')">
                         {{ __('Front Office') }}
@@ -182,6 +188,12 @@
                 {{ __('Blood Bank') }}
             </x-responsive-nav-link>
             @endcan
+
+            @can('reports.view')
+            <x-responsive-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">
+                {{ __('Reports') }}
+            </x-responsive-nav-link>
+            @endcan
             @can('front-office.view')
             <x-responsive-nav-link :href="route('front-office.visitors.index')" :active="request()->routeIs('front-office.*')">
                 {{ __('Front Office') }}
@@ -230,5 +242,6 @@
         </div>
     </div>
 </nav>
+
 
 

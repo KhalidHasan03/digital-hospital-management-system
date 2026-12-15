@@ -4,6 +4,7 @@ namespace App\Modules\Billing\Services;
 
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Modules\Dashboard\Services\DashboardService;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -67,6 +68,8 @@ class PaymentService
 
             $this->refreshInvoiceTotals($invoice);
 
+            DashboardService::flush();
+
             return $payment->fresh(['invoice']);
         });
     }
@@ -112,6 +115,8 @@ class PaymentService
             'due_amount' => $due,
             'status' => $status,
         ]);
+
+        DashboardService::flush();
 
         return $invoice->fresh();
     }

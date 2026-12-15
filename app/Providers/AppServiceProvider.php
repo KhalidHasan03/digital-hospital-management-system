@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\BloodGroup;
 use App\Models\Medicine;
 use App\Models\MedicineBatch;
+use App\Modules\Dashboard\Services\DashboardService;
 use App\Support\Dashboard\WidgetRegistry;
 use Illuminate\Support\ServiceProvider;
 
@@ -18,6 +19,31 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $widgets = $this->app->make(WidgetRegistry::class);
+        $dashboard = fn () => $this->app->make(DashboardService::class);
+
+        $widgets->register('dashboard.revenue_mtd', 'Revenue This Month', function () use ($dashboard) {
+            $s = $dashboard()->summary();
+
+            return ['count' => '৳'.number_format((float) $s['net_revenue_mtd'], 2), 'items' => ['Refunds: ৳'.number_format((float) $s['refund_mtd'], 2)], 'link' => route('reports.income-by-module')];
+        }, 'reports.view', 10);
+
+        $widgets->register('dashboard.occupancy', 'Bed Occupancy', function () use ($dashboard) {
+            $o = $dashboard()->occupancy();
+
+            return ['count' => $o['percent'].'%', 'items' => ["Occupied: {$o['occupied']} / {$o['total']}", "Available: {$o['available']}"], 'link' => route('beds.status')];
+        }, 'beds.view', 20);
+
+        $widgets->register('dashboard.appointments_today', "Today's Appointments", function () use ($dashboard) {
+            $s = $dashboard()->summary();
+
+            return ['count' => $s['appointments_today'], 'items' => ["Confirmed/Done: {$s['appointments_confirmed']}", "Pending: {$s['appointments_pending']}"], 'link' => route('appointments.index')];
+        }, 'appointments.view', 30);
+
+        $widgets->register('dashboard.outstanding_dues', 'Outstanding Dues', function () use ($dashboard) {
+            $s = $dashboard()->summary();
+
+            return ['count' => '৳'.number_format((float) $s['outstanding_sum'], 2), 'items' => ["Invoices: {$s['outstanding_count']}"], 'link' => route('reports.outstanding-dues')];
+        }, 'billing.view', 40);
 
         $widgets->register('pharmacy.low_stock', 'Low Stock Medicines', function () {
             $items = Medicine::query()->where('is_active', true)

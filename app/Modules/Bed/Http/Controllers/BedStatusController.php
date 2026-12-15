@@ -5,10 +5,13 @@ namespace App\Modules\Bed\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Bed;
 use App\Models\BedAllotment;
+use App\Modules\Dashboard\Services\DashboardService;
 use Illuminate\View\View;
 
 class BedStatusController extends Controller
 {
+    public function __construct(private readonly DashboardService $dashboard) {}
+
     public function index(): View
     {
         $beds = Bed::query()->with(['bedGroup.floor', 'bedType'])->orderBy('name')->get();
@@ -17,7 +20,8 @@ class BedStatusController extends Controller
             ->with(['patient', 'admission'])
             ->get()
             ->keyBy('bed_id');
+        $occupancy = $this->dashboard->occupancy();
 
-        return view('beds.status', compact('beds', 'allotments'));
+        return view('beds.status', compact('beds', 'allotments', 'occupancy'));
     }
 }

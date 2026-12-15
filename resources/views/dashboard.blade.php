@@ -1,8 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Dashboard') }}
-        </h2>
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ __('Dashboard') }}</h2>
     </x-slot>
 
     <div class="py-6">
@@ -10,23 +8,59 @@
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-5">
                     <div class="text-sm text-gray-500">Revenue (MTD)</div>
-                    <div class="mt-2 text-2xl font-semibold text-gray-800">$0.00</div>
-                    <div class="text-xs text-gray-400 mt-1">Widget registered in Phase 6</div>
+                    <div class="mt-2 text-2xl font-semibold text-gray-800">৳{{ number_format((float) $summary['net_revenue_mtd'], 2) }}</div>
+                    <div class="text-xs text-gray-400 mt-1">Refunds: ৳{{ number_format((float) $summary['refund_mtd'], 2) }}</div>
                 </div>
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-5">
                     <div class="text-sm text-gray-500">Bed Occupancy</div>
-                    <div class="mt-2 text-2xl font-semibold text-gray-800">0%</div>
-                    <div class="text-xs text-gray-400 mt-1">Widget registered in Phase 4</div>
+                    <div class="mt-2 text-2xl font-semibold text-gray-800">{{ $summary['occupancy']['percent'] }}%</div>
+                    <div class="text-xs text-gray-400 mt-1">{{ $summary['occupancy']['occupied'] }} / {{ $summary['occupancy']['total'] }} occupied ({{ $summary['occupancy']['available'] }} available)</div>
                 </div>
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-5">
                     <div class="text-sm text-gray-500">Today's Appointments</div>
-                    <div class="mt-2 text-2xl font-semibold text-gray-800">0</div>
-                    <div class="text-xs text-gray-400 mt-1">Widget registered in Phase 3</div>
+                    <div class="mt-2 text-2xl font-semibold text-gray-800">{{ $summary['appointments_today'] }}</div>
+                    <div class="text-xs text-gray-400 mt-1">Confirmed/Done: {{ $summary['appointments_confirmed'] }} · Pending: {{ $summary['appointments_pending'] }}</div>
                 </div>
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-5">
-                    <div class="text-sm text-gray-500">Outstanding Bills</div>
-                    <div class="mt-2 text-2xl font-semibold text-gray-800">$0.00</div>
-                    <div class="text-xs text-gray-400 mt-1">Widget registered in Phase 2</div>
+                    <div class="text-sm text-gray-500">Outstanding Dues</div>
+                    <div class="mt-2 text-2xl font-semibold text-gray-800">৳{{ number_format((float) $summary['outstanding_sum'], 2) }}</div>
+                    <div class="text-xs text-gray-400 mt-1">{{ $summary['outstanding_count'] }} invoice(s)</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-5">
+                    <div class="font-medium text-gray-800 mb-3">12-Month Income vs Expense</div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full text-xs">
+                            <thead><tr class="border-b text-left"><th class="py-1">Month</th><th class="py-1 text-right">Income</th><th class="py-1 text-right">Expense</th></tr></thead>
+                            <tbody>
+                            @foreach($monthly as $row)
+                                <tr class="border-b">
+                                    <td class="py-1">{{ $row['month'] }}</td>
+                                    <td class="py-1 text-right">৳{{ number_format((float)$row['income'],2) }}</td>
+                                    <td class="py-1 text-right">৳{{ number_format((float)$row['expense'],2) }}</td>
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-xs text-gray-400 mt-2">Expense side will populate in Phase 7 (Finance).</div>
+                </div>
+
+                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-5">
+                    <div class="font-medium text-gray-800 mb-3">Income by Module</div>
+                    <table class="min-w-full text-sm">
+                        <thead><tr class="border-b text-left"><th class="py-1">Module</th><th class="py-1 text-right">Income</th></tr></thead>
+                        <tbody>
+                        @foreach($incomeByModule as $row)
+                            <tr class="border-b">
+                                <td class="py-1">{{ $row['label'] }}</td>
+                                <td class="py-1 text-right">৳{{ number_format((float)$row['total'],2) }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
@@ -59,11 +93,23 @@
             </div>
             @endif
 
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900">
-                    <div class="font-medium">Smart Hospital & Research Center</div>
-                    <p class="mt-2 text-sm text-gray-600">Phase 0 foundation is active. Use the sidebar to access modules as they are enabled.</p>
-                </div>
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-5">
+                <div class="font-medium text-gray-800 mb-3">Recent Activity</div>
+                <table class="min-w-full text-sm">
+                    <thead><tr class="border-b text-left"><th class="py-1">Time</th><th class="py-1">User</th><th class="py-1">Action</th><th class="py-1">Subject</th></tr></thead>
+                    <tbody>
+                    @forelse($recent as $a)
+                        <tr class="border-b">
+                            <td class="py-1 text-gray-500">{{ $a['created_at'] }}</td>
+                            <td class="py-1">{{ $a['causer'] ?? '-' }}</td>
+                            <td class="py-1">{{ $a['description'] }}</td>
+                            <td class="py-1">{{ $a['subject_type'] }} #{{ $a['subject_id'] }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="py-2 text-gray-500">No recent activity.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
