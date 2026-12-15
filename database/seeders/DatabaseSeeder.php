@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             DemoPhase3Seeder::class,
             DemoPhase4Seeder::class,
             DemoPhase5Seeder::class,
+            FrontOfficeHrDemoSeeder::class,
         ]);
     }
 }

@@ -72,6 +72,12 @@
                         {{ __('Front Office') }}
                     </x-nav-link>
                     @endcan
+
+                    @can('hr.view')
+                    <x-nav-link :href="route('hr.attendance.index')" :active="request()->routeIs('hr.*')">
+                        {{ __('HR') }}
+                    </x-nav-link>
+                    @endcan
                     @can('billing.view')
                     <x-nav-link :href="route('billing.invoices.index')" :active="request()->routeIs('billing.*')">
                         {{ __('Billing') }}
@@ -199,6 +205,12 @@
                 {{ __('Front Office') }}
             </x-responsive-nav-link>
             @endcan
+
+            @can('hr.view')
+            <x-responsive-nav-link :href="route('hr.attendance.index')" :active="request()->routeIs('hr.*')">
+                {{ __('HR') }}
+            </x-responsive-nav-link>
+            @endcan
             @can('billing.view')
             <x-responsive-nav-link :href="route('billing.invoices.index')" :active="request()->routeIs('billing.*')">
                 {{ __('Billing') }}
@@ -242,6 +254,9 @@
         </div>
     </div>
 </nav>
+
+
+
 
 
 
