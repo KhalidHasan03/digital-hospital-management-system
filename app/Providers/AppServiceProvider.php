@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Models\BloodGroup;
 use App\Models\Medicine;
 use App\Models\MedicineBatch;
+use App\Models\StaffAttendance;
+use App\Models\User;
 use App\Modules\Dashboard\Services\DashboardService;
 use App\Support\Dashboard\WidgetRegistry;
 use Illuminate\Support\ServiceProvider;
@@ -95,5 +97,35 @@ class AppServiceProvider extends ServiceProvider
                 'link' => route('blood-bank.index'),
             ];
         }, 'blood-bank.view', 60);
+
+        $widgets->register('hr.attendance_today', 'Staff Attendance Today', function () {
+            $today = now()->toDateString();
+            $rows = StaffAttendance::query()
+                ->join('staff', 'staff.id', '=', 'staff_attendances.staff_id')
+                ->leftJoin('model_has_roles', function ($join) {
+                    $join->on('model_has_roles.model_id', '=', 'staff.user_id')
+                        ->where('model_has_roles.model_type', '=', User::class)
+                        ->where('model_has_roles.guard_name', '=', 'staff');
+                })
+                ->leftJoin('roles', 'roles.id', '=', 'model_has_roles.role_id')
+                ->whereDate('staff_attendances.attendance_date', $today)
+                ->selectRaw("COALESCE(roles.name, 'Unassigned') as role_name, staff_attendances.status as status, COUNT(*) as cnt")
+                ->groupBy('role_name', 'staff_attendances.status')
+                ->get();
+            $present = (int) $rows->whereIn('status', ['present', 'late', 'half_day'])->sum('cnt');
+            $absent = (int) $rows->where('status', 'absent')->sum('cnt');
+            $leave = (int) $rows->where('status', 'leave')->sum('cnt');
+            $total = (int) $rows->sum('cnt');
+            $items = ["Present: {$present}", "Absent: {$absent}", "Leave: {$leave}"];
+            foreach ($rows->groupBy('role_name') as $roleName => $byRole) {
+                $items[] = $roleName.': '.(int) $byRole->sum('cnt');
+            }
+
+            return [
+                'count' => $present.'/'.$total,
+                'items' => $items,
+                'link' => route('hr.attendance.index'),
+            ];
+        }, 'hr.view', 70);
     }
 }

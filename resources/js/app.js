@@ -1,3 +1,4 @@
+import './charts';
 import './bootstrap';
 
 import Alpine from 'alpinejs';

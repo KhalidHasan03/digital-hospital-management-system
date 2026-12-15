@@ -28,39 +28,17 @@
                 </div>
             </div>
 
+            <script>window.hmsCharts = { monthlyIncomeExpense: @json($monthly), incomeByModule: @json($incomeByModule) };</script>
+
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-5">
                     <div class="font-medium text-gray-800 mb-3">12-Month Income vs Expense</div>
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full text-xs">
-                            <thead><tr class="border-b text-left"><th class="py-1">Month</th><th class="py-1 text-right">Income</th><th class="py-1 text-right">Expense</th></tr></thead>
-                            <tbody>
-                            @foreach($monthly as $row)
-                                <tr class="border-b">
-                                    <td class="py-1">{{ $row['month'] }}</td>
-                                    <td class="py-1 text-right">৳{{ number_format((float)$row['income'],2) }}</td>
-                                    <td class="py-1 text-right">৳{{ number_format((float)$row['expense'],2) }}</td>
-                                </tr>
-                            @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="text-xs text-gray-400 mt-2">Expense side will populate in Phase 7 (Finance).</div>
+                    <div class="h-72"><canvas id="hms-income-expense-chart"></canvas></div>
                 </div>
 
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-5">
                     <div class="font-medium text-gray-800 mb-3">Income by Module</div>
-                    <table class="min-w-full text-sm">
-                        <thead><tr class="border-b text-left"><th class="py-1">Module</th><th class="py-1 text-right">Income</th></tr></thead>
-                        <tbody>
-                        @foreach($incomeByModule as $row)
-                            <tr class="border-b">
-                                <td class="py-1">{{ $row['label'] }}</td>
-                                <td class="py-1 text-right">৳{{ number_format((float)$row['total'],2) }}</td>
-                            </tr>
-                        @endforeach
-                        </tbody>
-                    </table>
+                    <div class="h-72"><canvas id="hms-income-module-chart"></canvas></div>
                 </div>
             </div>
 

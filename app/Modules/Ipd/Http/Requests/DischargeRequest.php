@@ -17,6 +17,7 @@ class DischargeRequest extends FormRequest
             'discharge_at' => ['nullable', 'date'],
             'discharge_summary' => ['nullable', 'string'],
             'notes' => ['nullable', 'string'],
+            'mark_deceased' => ['nullable', 'boolean'],
         ];
     }
 }

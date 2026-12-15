@@ -14,4 +14,4 @@ Tracked gaps to address in planned phases (do not forget).
 - (e) Scheduled job/command to mark expired blood bags and medicine batches (expiry currently detected on access/issue).
 - (f) Pharmacy returns post refunds but do not adjust invoice net/credit-note balance.
 - (g) Report "Excel" exports are CSV; switch to real `.xlsx` using `openspout/openspout`.
-- (h) Dashboard charts are currently rendered as tables; add Chart.js (line/bar + donut) once finance expense data is available.
+

@@ -33,6 +33,7 @@
                     <label class="block">Discharge At<input type="datetime-local" name="discharge_at" value="{{ now()->format('Y-m-d\TH:i') }}" class="border rounded w-full p-2"></label>
                     <label class="block">Discharge Summary<textarea name="discharge_summary" class="border rounded w-full p-2">{{ old('discharge_summary') }}</textarea></label>
                     <label class="block">Notes<textarea name="notes" class="border rounded w-full p-2">{{ old('notes') }}</textarea></label>
+                    <label class="block"><input type="checkbox" name="mark_deceased" value="1" class="mr-1" /> Mark deceased (creates death record)</label>
                     <button class="px-4 py-2 bg-red-600 text-white rounded" onclick="return confirm('Discharge this patient?')">Discharge</button>
                 </form>
             </div>

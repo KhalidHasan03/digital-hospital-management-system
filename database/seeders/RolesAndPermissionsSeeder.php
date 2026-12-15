@@ -17,7 +17,7 @@ class RolesAndPermissionsSeeder extends Seeder
         $modules = [
             'dashboard', 'patients', 'appointments', 'opd', 'ipd', 'beds', 'pharmacy',
             'pathology', 'radiology', 'blood-bank', 'billing', 'front-office', 'hr',
-            'finance', 'ambulance', 'reports', 'settings', 'staff', 'roles',
+            'finance', 'ambulance', 'vital', 'referral', 'reports', 'settings', 'staff', 'roles',
         ];
         $actions = ['view', 'add', 'edit', 'delete'];
 

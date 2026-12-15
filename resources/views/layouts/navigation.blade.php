@@ -1,4 +1,4 @@
-﻿<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
+<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
     <!-- Primary Navigation Menu -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
@@ -88,6 +88,18 @@
                     @can('ambulance.view')
                     <x-nav-link :href="route('ambulance.index')" :active="request()->routeIs('ambulance.*')">
                         {{ __('Ambulance') }}
+                    </x-nav-link>
+                    @endcan
+
+                    @can('vital.view')
+                    <x-nav-link :href="route('vital.index')" :active="request()->routeIs('vital.*')">
+                        {{ __('Birth / Death') }}
+                    </x-nav-link>
+                    @endcan
+
+                    @can('referral.view')
+                    <x-nav-link :href="route('referrals.index')" :active="request()->routeIs('referrals.*')">
+                        {{ __('Referrals') }}
                     </x-nav-link>
                     @endcan
                     @can('billing.view')
@@ -233,6 +245,18 @@
             @can('ambulance.view')
             <x-responsive-nav-link :href="route('ambulance.index')" :active="request()->routeIs('ambulance.*')">
                 {{ __('Ambulance') }}
+            </x-responsive-nav-link>
+            @endcan
+
+            @can('vital.view')
+            <x-responsive-nav-link :href="route('vital.index')" :active="request()->routeIs('vital.*')">
+                {{ __('Birth / Death') }}
+            </x-responsive-nav-link>
+            @endcan
+
+            @can('referral.view')
+            <x-responsive-nav-link :href="route('referrals.index')" :active="request()->routeIs('referrals.*')">
+                {{ __('Referrals') }}
             </x-responsive-nav-link>
             @endcan
             @can('billing.view')

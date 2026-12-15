@@ -4,10 +4,12 @@ namespace App\Modules\Ipd\Services;
 
 use App\Models\Bed;
 use App\Models\BedAllotment;
+use App\Models\DeathRecord;
 use App\Models\IpdAdmission;
 use App\Models\Patient;
 use App\Modules\Case\Services\CaseService;
 use App\Modules\Dashboard\Services\DashboardService;
+use App\Support\PatientRecordAudit;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -176,6 +178,25 @@ class IpdAdmissionService
                     ->exists();
                 if (! $otherActive) {
                     $admission->caseReference->update(['closed_at' => $dischargeAt]);
+                }
+            }
+
+            if (! empty($data['mark_deceased'])) {
+                $patient = Patient::query()->lockForUpdate()->findOrFail($admission->patient_id);
+                if (! $patient->is_dead) {
+                    $patient->update(['is_dead' => true, 'is_active' => false]);
+                    DeathRecord::create([
+                        'branch_id' => $patient->branch_id,
+                        'certificate_no' => app(SequenceGenerator::class)->next('DEATH'),
+                        'patient_id' => $patient->id,
+                        'death_at' => $dischargeAt,
+                        'place' => 'IPD',
+                        'cause' => $data['discharge_summary'] ?? null,
+                        'doctor_id' => $admission->doctor_id,
+                        'note' => 'Created by IPD discharge hook',
+                        'created_by' => Auth::id(),
+                    ]);
+                    app(PatientRecordAudit::class)->log($patient->id, 'death_marked_on_discharge', ['admission_id' => $admission->id]);
                 }
             }
 
