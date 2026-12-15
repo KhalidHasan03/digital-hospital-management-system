@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\BloodGroup;
 use App\Models\Medicine;
 use App\Models\MedicineBatch;
 use App\Support\Dashboard\WidgetRegistry;
@@ -56,5 +57,17 @@ class AppServiceProvider extends ServiceProvider
                 'link' => route('pharmacy.alerts.index'),
             ];
         }, 'pharmacy.view', 51);
+
+        $widgets->register('blood_bank.stock', 'Blood Stock by Group', function () {
+            $groups = BloodGroup::query()->withCount(['bags as available_bags_count' => function ($q) {
+                $q->where('status', 'available')->whereDate('expiry_date', '>=', now()->toDateString());
+            }])->orderBy('name')->get();
+
+            return [
+                'count' => (int) $groups->sum('available_bags_count'),
+                'items' => $groups->map(fn ($g) => $g->name.': '.$g->available_bags_count)->all(),
+                'link' => route('blood-bank.index'),
+            ];
+        }, 'blood-bank.view', 60);
     }
 }

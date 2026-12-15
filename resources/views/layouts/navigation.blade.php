@@ -1,4 +1,4 @@
-<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
+﻿<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
     <!-- Primary Navigation Menu -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
@@ -53,6 +53,12 @@
                     @can('radiology.view')
                     <x-nav-link :href="route('radiology.bills.index')" :active="request()->routeIs('radiology.*')">
                         {{ __('Radiology') }}
+                    </x-nav-link>
+                    @endcan
+
+                    @can('blood-bank.view')
+                    <x-nav-link :href="route('blood-bank.index')" :active="request()->routeIs('blood-bank.*')">
+                        {{ __('Blood Bank') }}
                     </x-nav-link>
                     @endcan
                     @can('front-office.view')
@@ -170,6 +176,12 @@
                 {{ __('Radiology') }}
             </x-responsive-nav-link>
             @endcan
+
+            @can('blood-bank.view')
+            <x-responsive-nav-link :href="route('blood-bank.index')" :active="request()->routeIs('blood-bank.*')">
+                {{ __('Blood Bank') }}
+            </x-responsive-nav-link>
+            @endcan
             @can('front-office.view')
             <x-responsive-nav-link :href="route('front-office.visitors.index')" :active="request()->routeIs('front-office.*')">
                 {{ __('Front Office') }}
@@ -218,3 +230,5 @@
         </div>
     </div>
 </nav>
+
+

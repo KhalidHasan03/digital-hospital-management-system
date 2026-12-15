@@ -2,6 +2,11 @@
 
 namespace Database\Seeders;
 
+use App\Models\BloodBag;
+use App\Models\BloodComponent;
+use App\Models\BloodDonation;
+use App\Models\BloodDonor;
+use App\Models\BloodGroup;
 use App\Models\LabTest;
 use App\Models\LabTestCategory;
 use App\Models\LabTestParameter;
@@ -95,5 +100,22 @@ class DemoPhase5Seeder extends Seeder
 
         $radCat = LabTestCategory::firstOrCreate(['name' => 'X-Ray', 'lab_type' => 'radiology'], ['is_active' => true]);
         LabTest::firstOrCreate(['name' => 'Chest X-Ray PA', 'lab_type' => 'radiology'], ['lab_test_category_id' => $radCat->id, 'code' => 'CXR', 'standard_charge' => 800, 'report_days' => 0, 'is_active' => true]);
+
+        // Blood bank
+        $aPos = BloodGroup::firstOrCreate(['name' => 'A+'], ['is_active' => true]);
+        $bPos = BloodGroup::firstOrCreate(['name' => 'B+'], ['is_active' => true]);
+        $oNeg = BloodGroup::firstOrCreate(['name' => 'O-'], ['is_active' => true]);
+        $whole = BloodComponent::firstOrCreate(['name' => 'Whole Blood'], ['is_active' => true]);
+        BloodComponent::firstOrCreate(['name' => 'PRBC'], ['is_active' => true]);
+
+        $donor = BloodDonor::firstOrCreate(['donor_no' => 'DNR-DEMO-001'], ['name' => 'Demo Donor', 'blood_group_id' => $aPos->id, 'phone' => '01800000000', 'is_active' => true]);
+        $donation = BloodDonation::firstOrCreate(['bag_no' => 'BAG-DEMO-001'], ['blood_donor_id' => $donor->id, 'blood_group_id' => $aPos->id, 'donated_at' => now()->subDays(2)->toDateString(), 'quantity_ml' => 450]);
+        BloodBag::firstOrCreate(['bag_no' => 'BAG-DEMO-001'], ['blood_donation_id' => $donation->id, 'blood_group_id' => $aPos->id, 'blood_component_id' => $whole->id, 'collected_at' => now()->subDays(2)->toDateString(), 'expiry_date' => now()->addDays(30)->toDateString(), 'status' => 'available', 'quantity_ml' => 450]);
+        // near-expiry bag for alert visibility
+        $donor2 = BloodDonor::firstOrCreate(['donor_no' => 'DNR-DEMO-002'], ['name' => 'Demo Donor 2', 'blood_group_id' => $bPos->id, 'is_active' => true]);
+        $donation2 = BloodDonation::firstOrCreate(['bag_no' => 'BAG-DEMO-NEAR'], ['blood_donor_id' => $donor2->id, 'blood_group_id' => $bPos->id, 'donated_at' => now()->subDays(25)->toDateString(), 'quantity_ml' => 450]);
+        BloodBag::firstOrCreate(['bag_no' => 'BAG-DEMO-NEAR'], ['blood_donation_id' => $donation2->id, 'blood_group_id' => $bPos->id, 'blood_component_id' => $whole->id, 'collected_at' => now()->subDays(25)->toDateString(), 'expiry_date' => now()->addDays(7)->toDateString(), 'status' => 'available', 'quantity_ml' => 450]);
+        // ensure O- group exists (possibly 0 stock) for visibility
+        $oNeg->update(['is_active' => true]);
     }
 }
