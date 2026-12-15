@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MedicineBatch;
 use App\Models\Patient;
 use App\Models\PharmacySale;
+use App\Models\Prescription;
 use App\Models\Staff;
 use App\Modules\Case\Services\CaseService;
 use App\Modules\Pharmacy\Http\Requests\StorePharmacySaleRequest;
@@ -44,8 +45,12 @@ class PharmacySaleController extends Controller
             ->filter(fn ($b) => bccomp((string) $b->stock_qty, (string) $b->sold_qty, 2) === 1);
         $selectedPatient = $request->integer('patient_id');
         $openCases = $selectedPatient ? $this->cases->openCasesForPatient($selectedPatient) : collect();
+        $prescriptions = $selectedPatient
+            ? Prescription::query()->with(['items', 'doctor'])->where('patient_id', $selectedPatient)->latest()->limit(20)->get()
+            : collect();
+        $selectedPrescription = $request->integer('prescription_id');
 
-        return view('pharmacy.sales.create', compact('patients', 'doctors', 'batches', 'openCases', 'selectedPatient'));
+        return view('pharmacy.sales.create', compact('patients', 'doctors', 'batches', 'openCases', 'selectedPatient', 'prescriptions', 'selectedPrescription'));
     }
 
     public function store(StorePharmacySaleRequest $request): RedirectResponse
@@ -57,8 +62,22 @@ class PharmacySaleController extends Controller
 
     public function show(PharmacySale $sale): View
     {
-        $sale->load(['patient', 'doctor', 'caseReference', 'invoice', 'items.medicine', 'items.batch']);
+        $sale->load(['patient', 'doctor', 'caseReference', 'prescription', 'invoice', 'items.medicine', 'items.batch', 'returns.items.medicine', 'returns.payment']);
 
         return view('pharmacy.sales.show', compact('sale'));
+    }
+
+    public function prescriptionItems(Prescription $prescription)
+    {
+        $prescription->load('items');
+
+        return response()->json($prescription->items->map(fn ($i) => [
+            'medicine_name' => $i->medicine_name,
+            'medicine_id' => $i->medicine_id,
+            'dose' => $i->dose,
+            'frequency' => $i->frequency,
+            'duration' => $i->duration,
+            'instruction' => $i->instruction,
+        ])->values());
     }
 }

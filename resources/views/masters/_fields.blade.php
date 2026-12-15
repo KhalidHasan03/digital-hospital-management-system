@@ -29,6 +29,11 @@
     <input name="contact_person" value="{{ $v('contact_person') }}" placeholder="Contact" class="border rounded p-2">
     <input name="phone" value="{{ $v('phone') }}" placeholder="Phone" class="border rounded p-2">
     <input name="email" value="{{ $v('email') }}" placeholder="Email" class="border rounded p-2">
+@elseif($resource==='suppliers')
+    <input name="contact_person" value="{{ $v('contact_person') }}" placeholder="Contact person" class="border rounded p-2">
+    <input name="phone" value="{{ $v('phone') }}" placeholder="Phone" class="border rounded p-2">
+    <input name="email" value="{{ $v('email') }}" placeholder="Email" class="border rounded p-2">
+    <input name="address" value="{{ $v('address') }}" placeholder="Address" class="border rounded p-2">
 @else
     <input name="description" value="{{ $v('description') }}" placeholder="Description" class="border rounded p-2">
 @endif

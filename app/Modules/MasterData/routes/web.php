@@ -18,6 +18,7 @@ Route::middleware(['auth:staff'])->group(function () {
         'tpa-organizations' => 'App\\Models\\TpaOrganization',
         'medicine-categories' => 'App\\Models\\MedicineCategory',
         'medicine-companies' => 'App\\Models\\MedicineCompany',
+        'suppliers' => 'App\\Models\\Supplier',
     ];
 
     foreach ($resources as $name => $model) {

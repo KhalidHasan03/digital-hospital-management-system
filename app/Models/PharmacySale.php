@@ -11,7 +11,7 @@ class PharmacySale extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['branch_id', 'sale_no', 'patient_id', 'case_reference_id', 'doctor_id', 'invoice_id', 'sale_date', 'subtotal', 'discount_percent', 'discount_amount', 'tax_amount', 'net_amount', 'status', 'notes', 'created_by'];
+    protected $fillable = ['branch_id', 'sale_no', 'patient_id', 'case_reference_id', 'prescription_id', 'doctor_id', 'invoice_id', 'sale_date', 'subtotal', 'discount_percent', 'discount_amount', 'tax_amount', 'net_amount', 'status', 'notes', 'created_by'];
 
     protected function casts(): array
     {
@@ -45,8 +45,18 @@ class PharmacySale extends Model
         return $this->belongsTo(CaseReference::class);
     }
 
+    public function prescription(): BelongsTo
+    {
+        return $this->belongsTo(Prescription::class);
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(PharmacySaleItem::class);
+    }
+
+    public function returns(): HasMany
+    {
+        return $this->hasMany(PharmacySaleReturn::class);
     }
 }

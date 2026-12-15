@@ -26,6 +26,7 @@ class StorePharmacySaleRequest extends FormRequest
             'patient_id' => ['required', 'exists:patients,id'],
             'doctor_id' => ['nullable', 'exists:staff,id'],
             'case_reference_id' => ['nullable', 'exists:case_references,id'],
+            'prescription_id' => ['nullable', 'exists:prescriptions,id'],
             'sale_date' => ['required', 'date'],
             'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'notes' => ['nullable', 'string'],

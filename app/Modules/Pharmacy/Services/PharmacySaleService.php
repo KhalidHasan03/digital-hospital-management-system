@@ -9,6 +9,7 @@ use App\Models\MedicineBatch;
 use App\Models\Patient;
 use App\Models\PharmacySale;
 use App\Models\PharmacySaleItem;
+use App\Models\Prescription;
 use App\Models\Staff;
 use App\Modules\Billing\Services\BillCalculator;
 use App\Support\SequenceGenerator;
@@ -55,6 +56,20 @@ class PharmacySaleService
                 }
                 if ($case->closed_at) {
                     throw ValidationException::withMessages(['case_reference_id' => 'Selected case is closed.']);
+                }
+            }
+
+            $prescriptionId = $data['prescription_id'] ?? null;
+            if ($prescriptionId) {
+                $prescription = Prescription::query()->findOrFail($prescriptionId);
+                if ($prescription->patient_id !== $patient->id) {
+                    throw ValidationException::withMessages(['prescription_id' => 'Selected prescription does not belong to this patient.']);
+                }
+                if (! $caseId && $prescription->case_reference_id) {
+                    $caseId = $prescription->case_reference_id;
+                }
+                if (! $doctorId && $prescription->doctor_id) {
+                    $doctorId = $prescription->doctor_id;
                 }
             }
 
@@ -116,9 +131,10 @@ class PharmacySaleService
             $sale = PharmacySale::create([
                 'branch_id' => $data['branch_id'] ?? null,
                 'sale_no' => $this->sequences->next('PHB'),
-                'patient_id' => $data['patient_id'] ?? null,
-                'case_reference_id' => $data['case_reference_id'] ?? null,
-                'doctor_id' => $data['doctor_id'] ?? null,
+                'patient_id' => $patient->id,
+                'case_reference_id' => $caseId,
+                'prescription_id' => $prescriptionId,
+                'doctor_id' => $doctorId,
                 'sale_date' => $data['sale_date'] ?? now()->toDateString(),
                 'subtotal' => $subtotal,
                 'discount_percent' => $discountPercent,
@@ -153,12 +169,11 @@ class PharmacySaleService
                 ];
             }
 
-            // Create bill+invoice (patient required by schema; pharmacy sale requires patient in request)
             $bill = Bill::create([
                 'branch_id' => $data['branch_id'] ?? null,
                 'bill_no' => $this->sequences->next('BILL'),
-                'patient_id' => $data['patient_id'],
-                'case_reference_id' => $data['case_reference_id'] ?? null,
+                'patient_id' => $patient->id,
+                'case_reference_id' => $caseId,
                 'visit_type' => 'pharmacy',
                 'bill_date' => $data['sale_date'] ?? now()->toDateString(),
                 'status' => 'closed',
@@ -170,8 +185,8 @@ class PharmacySaleService
                 'branch_id' => $data['branch_id'] ?? null,
                 'invoice_no' => $this->sequences->next('INV'),
                 'bill_id' => $bill->id,
-                'patient_id' => $data['patient_id'],
-                'case_reference_id' => $data['case_reference_id'] ?? null,
+                'patient_id' => $patient->id,
+                'case_reference_id' => $caseId,
                 'invoice_date' => $data['sale_date'] ?? now()->toDateString(),
                 'subtotal' => $subtotal,
                 'discount_percent' => $discountPercent,
@@ -194,7 +209,7 @@ class PharmacySaleService
             $bill->update(['invoice_id' => $invoice->id]);
             $sale->update(['invoice_id' => $invoice->id]);
 
-            return $sale->fresh(['items.medicine', 'items.batch', 'patient', 'doctor', 'invoice', 'caseReference']);
+            return $sale->fresh(['items.medicine', 'items.batch', 'patient', 'doctor', 'invoice', 'caseReference', 'prescription']);
         });
     }
 }

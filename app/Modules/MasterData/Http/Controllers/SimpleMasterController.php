@@ -100,6 +100,7 @@ class SimpleMasterController extends Controller
             'tpa-organizations' => ['name' => 'required|string|max:150', 'code' => 'nullable|string|max:50', 'contact_person' => 'nullable|string|max:150', 'phone' => 'nullable|string|max:30', 'email' => 'nullable|email|max:255', 'address' => 'nullable|string', 'is_active' => 'nullable|boolean'],
             'medicine-categories' => ['name' => 'required|string|max:150', 'is_active' => 'nullable|boolean'],
             'medicine-companies' => ['name' => 'required|string|max:150', 'is_active' => 'nullable|boolean'],
+            'suppliers' => ['name' => 'required|string|max:150', 'contact_person' => 'nullable|string|max:150', 'phone' => 'nullable|string|max:30', 'email' => 'nullable|email|max:255', 'address' => 'nullable|string', 'is_active' => 'nullable|boolean'],
             default => ['name' => 'required|string|max:255', 'is_active' => 'nullable|boolean'],
         };
         $data = $request->validate($rules);

@@ -30,6 +30,35 @@
                 </div>
             </div>
 
+            @php
+                $widgets = app(\App\Support\Dashboard\WidgetRegistry::class)->all();
+            @endphp
+            @if($widgets)
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                @foreach($widgets as $widget)
+                    @if(empty($widget['permission']) || auth()->user()?->can($widget['permission']))
+                        @php $data = value($widget['resolver']); @endphp
+                        <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-5">
+                            <div class="text-sm text-gray-500">{{ $widget['title'] }}</div>
+                            @if(isset($data['count']))
+                                <div class="mt-2 text-2xl font-semibold text-gray-800">{{ $data['count'] }}</div>
+                            @endif
+                            @if(!empty($data['items']))
+                                <ul class="mt-3 text-sm text-gray-700 space-y-1">
+                                    @foreach($data['items'] as $item)
+                                        <li>{{ $item }}</li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                            @if(!empty($data['link']))
+                                <a class="inline-block mt-3 text-indigo-600 text-sm" href="{{ $data['link'] }}">Open</a>
+                            @endif
+                        </div>
+                    @endif
+                @endforeach
+            </div>
+            @endif
+
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
                     <div class="font-medium">Smart Hospital & Research Center</div>
