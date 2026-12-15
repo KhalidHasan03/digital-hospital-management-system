@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             DemoPhase4Seeder::class,
             DemoPhase5Seeder::class,
             FrontOfficeHrDemoSeeder::class,
+            FinanceAmbulanceDemoSeeder::class,
         ]);
     }
 }

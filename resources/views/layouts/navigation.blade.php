@@ -78,6 +78,18 @@
                         {{ __('HR') }}
                     </x-nav-link>
                     @endcan
+
+                    @can('finance.view')
+                    <x-nav-link :href="route('finance.income.index')" :active="request()->routeIs('finance.*')">
+                        {{ __('Finance') }}
+                    </x-nav-link>
+                    @endcan
+
+                    @can('ambulance.view')
+                    <x-nav-link :href="route('ambulance.index')" :active="request()->routeIs('ambulance.*')">
+                        {{ __('Ambulance') }}
+                    </x-nav-link>
+                    @endcan
                     @can('billing.view')
                     <x-nav-link :href="route('billing.invoices.index')" :active="request()->routeIs('billing.*')">
                         {{ __('Billing') }}
@@ -209,6 +221,18 @@
             @can('hr.view')
             <x-responsive-nav-link :href="route('hr.attendance.index')" :active="request()->routeIs('hr.*')">
                 {{ __('HR') }}
+            </x-responsive-nav-link>
+            @endcan
+
+            @can('finance.view')
+            <x-responsive-nav-link :href="route('finance.income.index')" :active="request()->routeIs('finance.*')">
+                {{ __('Finance') }}
+            </x-responsive-nav-link>
+            @endcan
+
+            @can('ambulance.view')
+            <x-responsive-nav-link :href="route('ambulance.index')" :active="request()->routeIs('ambulance.*')">
+                {{ __('Ambulance') }}
             </x-responsive-nav-link>
             @endcan
             @can('billing.view')

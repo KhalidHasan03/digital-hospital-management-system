@@ -5,6 +5,7 @@ namespace App\Modules\Dashboard\Services;
 use App\Models\Appointment;
 use App\Models\Bed;
 use App\Models\BedAllotment;
+use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Payment;
 use Illuminate\Support\Facades\Cache;
@@ -158,11 +159,12 @@ class DashboardService
                 $from = $month->copy()->startOfMonth()->toDateString();
                 $to = $month->copy()->endOfMonth()->toDateString();
                 $income = $this->money((string) (Payment::query()->where('type', 'payment')->whereDate('paid_at', '>=', $from)->whereDate('paid_at', '<=', $to)->sum('amount') ?? '0'));
-                $expense = '0.00'; // Phase 7 finance module; handled gracefully
+                $expense = $this->money((string) (Expense::query()->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)->sum('amount') ?? '0'));
                 $rows[] = [
                     'month' => $month->format('M Y'),
                     'income' => $income,
                     'expense' => $expense,
+                    'net' => bcsub($income, $expense, 2),
                 ];
             }
 
