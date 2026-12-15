@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use App\Models\Bed;
 use App\Models\BedAllotment;
