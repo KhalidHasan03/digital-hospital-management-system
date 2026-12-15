@@ -45,6 +45,16 @@
                         {{ __('Pharmacy') }}
                     </x-nav-link>
                     @endcan
+                    @can('pathology.view')
+                    <x-nav-link :href="route('pathology.bills.index')" :active="request()->routeIs('pathology.*')">
+                        {{ __('Pathology') }}
+                    </x-nav-link>
+                    @endcan
+                    @can('radiology.view')
+                    <x-nav-link :href="route('radiology.bills.index')" :active="request()->routeIs('radiology.*')">
+                        {{ __('Radiology') }}
+                    </x-nav-link>
+                    @endcan
                     @can('front-office.view')
                     <x-nav-link :href="route('front-office.visitors.index')" :active="request()->routeIs('front-office.*')">
                         {{ __('Front Office') }}
@@ -148,6 +158,16 @@
             @can('pharmacy.view')
             <x-responsive-nav-link :href="route('pharmacy.medicines.index')" :active="request()->routeIs('pharmacy.*')">
                 {{ __('Pharmacy') }}
+            </x-responsive-nav-link>
+            @endcan
+            @can('pathology.view')
+            <x-responsive-nav-link :href="route('pathology.bills.index')" :active="request()->routeIs('pathology.*')">
+                {{ __('Pathology') }}
+            </x-responsive-nav-link>
+            @endcan
+            @can('radiology.view')
+            <x-responsive-nav-link :href="route('radiology.bills.index')" :active="request()->routeIs('radiology.*')">
+                {{ __('Radiology') }}
             </x-responsive-nav-link>
             @endcan
             @can('front-office.view')

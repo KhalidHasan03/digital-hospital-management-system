@@ -2,6 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\LabTest;
+use App\Models\LabTestCategory;
+use App\Models\LabTestParameter;
 use App\Models\Medicine;
 use App\Models\MedicineBatch;
 use App\Models\MedicineCategory;
@@ -83,5 +86,14 @@ class DemoPhase5Seeder extends Seeder
                 'is_active' => true,
             ]
         );
+
+        $pathCat = LabTestCategory::firstOrCreate(['name' => 'Hematology', 'lab_type' => 'pathology'], ['is_active' => true]);
+        $cbc = LabTest::firstOrCreate(['name' => 'Complete Blood Count', 'lab_type' => 'pathology'], ['lab_test_category_id' => $pathCat->id, 'code' => 'CBC', 'standard_charge' => 500, 'report_days' => 1, 'is_active' => true]);
+        foreach ([['Hemoglobin', '12-16', 'g/dL'], ['WBC', '4000-11000', '/cumm'], ['Platelets', '150000-450000', '/cumm']] as $p) {
+            LabTestParameter::firstOrCreate(['lab_test_id' => $cbc->id, 'name' => $p[0]], ['reference_range' => $p[1], 'unit' => $p[2]]);
+        }
+
+        $radCat = LabTestCategory::firstOrCreate(['name' => 'X-Ray', 'lab_type' => 'radiology'], ['is_active' => true]);
+        LabTest::firstOrCreate(['name' => 'Chest X-Ray PA', 'lab_type' => 'radiology'], ['lab_test_category_id' => $radCat->id, 'code' => 'CXR', 'standard_charge' => 800, 'report_days' => 0, 'is_active' => true]);
     }
 }
