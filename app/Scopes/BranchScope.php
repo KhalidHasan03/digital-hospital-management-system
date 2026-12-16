@@ -18,7 +18,6 @@ class BranchScope implements Scope
             return;
         }
 
-        // During auth/bootstrap contexts where no active branches exist (e.g. tests), do not block records.
         if (! $context->hasAnyActiveBranches()) {
             return;
         }

@@ -11,11 +11,16 @@ class Prescription extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['opd_visit_id', 'case_reference_id', 'patient_id', 'doctor_id', 'prescription_no', 'prescription_date', 'notes', 'created_by'];
+    protected $fillable = ['branch_id', 'opd_visit_id', 'case_reference_id', 'patient_id', 'doctor_id', 'prescription_no', 'prescription_date', 'notes', 'created_by'];
 
     protected function casts(): array
     {
         return ['prescription_date' => 'date'];
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function visit(): BelongsTo

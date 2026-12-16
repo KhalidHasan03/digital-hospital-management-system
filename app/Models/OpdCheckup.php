@@ -11,13 +11,18 @@ class OpdCheckup extends Model
     use HasFactory;
 
     protected $fillable = [
-        'opd_visit_id', 'case_reference_id', 'patient_id', 'doctor_id', 'checkup_no',
+        'branch_id', 'opd_visit_id', 'case_reference_id', 'patient_id', 'doctor_id', 'checkup_no',
         'height_cm', 'weight_kg', 'bp', 'pulse', 'temperature', 'symptoms', 'findings', 'advice', 'next_visit_date', 'created_by',
     ];
 
     protected function casts(): array
     {
         return ['next_visit_date' => 'date', 'height_cm' => 'decimal:2', 'weight_kg' => 'decimal:2', 'temperature' => 'decimal:2'];
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function visit(): BelongsTo

@@ -11,11 +11,16 @@ class BedGroup extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'floor_id', 'bed_type_id', 'is_active'];
+    protected $fillable = ['branch_id', 'name', 'floor_id', 'bed_type_id', 'is_active'];
 
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function floor(): BelongsTo

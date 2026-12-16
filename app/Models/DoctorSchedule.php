@@ -10,11 +10,16 @@ class DoctorSchedule extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['doctor_id', 'weekday', 'shift_id', 'slot_minutes', 'max_patients', 'is_active'];
+    protected $fillable = ['branch_id', 'doctor_id', 'weekday', 'shift_id', 'slot_minutes', 'max_patients', 'is_active'];
 
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function doctor(): BelongsTo
