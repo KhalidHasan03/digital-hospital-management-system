@@ -8,6 +8,7 @@ use App\Models\MedicineBatch;
 use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Modules\Dashboard\Services\DashboardService;
+use App\Support\BranchContext;
 use App\Support\Dashboard\WidgetRegistry;
 use Illuminate\Support\ServiceProvider;
 
@@ -16,6 +17,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(WidgetRegistry::class, fn () => new WidgetRegistry);
+        $this->app->scoped(BranchContext::class);
     }
 
     public function boot(): void

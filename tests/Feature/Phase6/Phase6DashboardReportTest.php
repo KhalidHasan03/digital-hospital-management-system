@@ -20,18 +20,20 @@ use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\Cache;
 use Spatie\Permission\Models\Role;
 
-function phase6Admin(): User
+function phase6Admin(): array
 {
     test()->seed(RolesAndPermissionsSeeder::class);
     $user = User::factory()->create();
     $user->assignRole(Role::findByName('Admin', 'staff'));
+    $branch = Branch::create(['name' => 'Main', 'code' => 'MAIN']);
 
-    return $user;
+    $user->branches()->attach($branch->id, ['is_active' => true, 'is_default' => true]);
+
+    return [$user, $branch];
 }
 
 it('uses one shared occupancy query for dashboard and bed board', function () {
-    $admin = phase6Admin();
-    $branch = Branch::create(['name' => 'Main', 'code' => 'MAIN']);
+    [$admin, $branch] = phase6Admin();
     $floor = Floor::create(['name' => 'Ground', 'code' => 'GF', 'is_active' => true]);
     $type = BedType::create(['name' => 'Standard', 'is_active' => true]);
     $group = BedGroup::create(['name' => 'General', 'floor_id' => $floor->id, 'bed_type_id' => $type->id, 'is_active' => true]);
@@ -60,7 +62,7 @@ it('uses one shared occupancy query for dashboard and bed board', function () {
 });
 
 it('reconciles dashboard numbers with underlying tables and invalidates cache on payment', function () {
-    $admin = phase6Admin();
+    [$admin, $branch] = phase6Admin();
     $patient = Patient::create(['uhid' => 'UHID-D2', 'patient_no' => 'PAT-D2', 'name' => 'P2', 'is_active' => true]);
     $doctorUser = User::factory()->create();
     $doctor = Staff::create(['user_id' => $doctorUser->id, 'employee_no' => 'EMP-D1', 'name' => 'Dr D', 'is_doctor' => true, 'is_active' => true]);
@@ -95,7 +97,7 @@ it('reconciles dashboard numbers with underlying tables and invalidates cache on
 });
 
 it('exports reports and enforces permissions', function () {
-    $admin = phase6Admin();
+    [$admin, $branch] = phase6Admin();
     $user = User::factory()->create(); // no roles
 
     $this->actingAs($user, 'staff')->get(route('reports.income-by-module'))->assertForbidden();

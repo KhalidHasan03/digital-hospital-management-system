@@ -122,6 +122,12 @@
 
             <!-- Settings Dropdown -->
             <div class="hidden sm:flex sm:items-center sm:ms-6">
+                @php($activeBranch = app(\App\Support\BranchContext::class)->current())
+                @if($activeBranch)
+                    <a href="{{ route('branches.select') }}" class="me-4 inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100">
+                        {{ $activeBranch->code }}
+                    </a>
+                @endif
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
@@ -136,6 +142,9 @@
                     </x-slot>
 
                     <x-slot name="content">
+                        <x-dropdown-link :href="route('branches.select')">
+                            {{ __('Switch Branch') }}
+                        </x-dropdown-link>
                         <x-dropdown-link :href="route('profile.edit')">
                             {{ __('Profile') }}
                         </x-dropdown-link>
@@ -281,9 +290,16 @@
             <div class="px-4">
                 <div class="font-medium text-base text-gray-800">{{ Auth::user()->name }}</div>
                 <div class="font-medium text-sm text-gray-500">{{ Auth::user()->email }}</div>
+                @php($activeBranch = app(\App\Support\BranchContext::class)->current())
+                @if($activeBranch)
+                    <div class="mt-1 text-xs text-gray-500">Branch: {{ $activeBranch->name }} ({{ $activeBranch->code }})</div>
+                @endif
             </div>
 
             <div class="mt-3 space-y-1">
+                <x-responsive-nav-link :href="route('branches.select')">
+                    {{ __('Switch Branch') }}
+                </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('profile.edit')">
                     {{ __('Profile') }}
                 </x-responsive-nav-link>
