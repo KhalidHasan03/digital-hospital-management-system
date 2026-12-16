@@ -3,11 +3,13 @@
 namespace App\Modules\Patient\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\Patient;
 use App\Models\TpaOrganization;
 use App\Modules\Patient\Http\Requests\StorePatientRequest;
 use App\Modules\Patient\Http\Requests\UpdatePatientRequest;
 use App\Modules\Patient\Services\PatientService;
+use App\Support\BranchContext;
 use App\Support\PatientRecordAudit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,11 +17,19 @@ use Illuminate\View\View;
 
 class PatientController extends Controller
 {
-    public function __construct(private readonly PatientService $patients, private readonly PatientRecordAudit $audit) {}
+    public function __construct(
+        private readonly PatientService $patients,
+        private readonly PatientRecordAudit $audit,
+        private readonly BranchContext $branchContext,
+    ) {}
 
     public function index(Request $request): View
     {
+        $this->authorize('viewAny', Patient::class);
+
         $q = Patient::query()->with('tpaOrganization')->latest();
+        $this->scopeToActiveBranch($q);
+
         if ($search = $request->string('q')->toString()) {
             $q->where(function ($qq) use ($search) {
                 $qq->where('name', 'like', "%{$search}%")
@@ -34,6 +44,8 @@ class PatientController extends Controller
 
     public function create(): View
     {
+        $this->authorize('create', Patient::class);
+
         $tpas = TpaOrganization::query()->where('is_active', true)->orderBy('name')->get();
 
         return view('patients.create', compact('tpas'));
@@ -41,6 +53,8 @@ class PatientController extends Controller
 
     public function store(StorePatientRequest $request): RedirectResponse
     {
+        $this->authorize('create', Patient::class);
+
         $data = $request->validated();
         $allowDuplicate = $request->boolean('allow_duplicate');
         $patient = $this->patients->create($data, $allowDuplicate);
@@ -50,14 +64,20 @@ class PatientController extends Controller
 
     public function show(Patient $patient): View
     {
-        $patient->load('tpaOrganization');
+        $this->authorize('view', $patient);
+
+        $patient->load(['tpaOrganization', 'accessibleBranches']);
         $this->audit->log($patient->id, 'viewed', ['page' => 'profile']);
 
-        return view('patients.show', compact('patient'));
+        $branches = Branch::query()->where('is_active', true)->orderBy('name')->get();
+
+        return view('patients.show', compact('patient', 'branches'));
     }
 
     public function edit(Patient $patient): View
     {
+        $this->authorize('update', $patient);
+
         $tpas = TpaOrganization::query()->where('is_active', true)->orderBy('name')->get();
 
         return view('patients.edit', compact('patient', 'tpas'));
@@ -65,6 +85,8 @@ class PatientController extends Controller
 
     public function update(UpdatePatientRequest $request, Patient $patient): RedirectResponse
     {
+        $this->authorize('update', $patient);
+
         $data = $request->validated();
         $allowDuplicate = $request->boolean('allow_duplicate');
         $this->patients->update($patient, $data, $allowDuplicate);
@@ -74,6 +96,8 @@ class PatientController extends Controller
 
     public function destroy(Patient $patient): RedirectResponse
     {
+        $this->authorize('delete', $patient);
+
         $patient->delete();
 
         return redirect()->route('patients.index')->with('status', 'Patient deleted.');
@@ -81,6 +105,8 @@ class PatientController extends Controller
 
     public function toggleActive(Patient $patient): RedirectResponse
     {
+        $this->authorize('update', $patient);
+
         $patient->update(['is_active' => ! $patient->is_active]);
 
         return back()->with('status', 'Patient status updated.');
@@ -88,6 +114,8 @@ class PatientController extends Controller
 
     public function markDeceased(Patient $patient): RedirectResponse
     {
+        $this->authorize('update', $patient);
+
         $patient->update(['is_dead' => true, 'is_active' => false]);
 
         return back()->with('status', 'Patient marked as deceased.');
@@ -95,6 +123,8 @@ class PatientController extends Controller
 
     public function idCard(Patient $patient): View
     {
+        $this->authorize('view', $patient);
+
         $patient->load('tpaOrganization');
         $this->audit->log($patient->id, 'printed', ['page' => 'id_card']);
 
@@ -103,6 +133,8 @@ class PatientController extends Controller
 
     public function downloadIdCard(Patient $patient)
     {
+        $this->authorize('view', $patient);
+
         $patient->load('tpaOrganization');
         $this->audit->log($patient->id, 'downloaded', ['page' => 'id_card']);
         $html = view('patients.id-card', compact('patient'))->render();
@@ -114,8 +146,23 @@ class PatientController extends Controller
         ]);
     }
 
+    public function grantBranchAccess(Request $request, Patient $patient): RedirectResponse
+    {
+        $this->authorize('grantBranchAccess', $patient);
+
+        $validated = $request->validate([
+            'branch_id' => ['required', 'integer', 'exists:branches,id'],
+        ]);
+
+        $this->patients->grantBranchAccess($patient, (int) $validated['branch_id'], 'manual');
+
+        return back()->with('status', 'Patient branch access updated.');
+    }
+
     public function import(Request $request): RedirectResponse
     {
+        $this->authorize('create', Patient::class);
+
         $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:2048']]);
         $handle = fopen($request->file('file')->getRealPath(), 'r');
         $header = fgetcsv($handle);
@@ -162,5 +209,19 @@ class PatientController extends Controller
         }
 
         return $redirect;
+    }
+
+    private function scopeToActiveBranch($query): void
+    {
+        $branchId = $this->branchContext->id();
+        if ($branchId) {
+            $query->accessibleFromBranch($branchId);
+
+            return;
+        }
+
+        if ($this->branchContext->hasAnyActiveBranches()) {
+            $query->whereRaw('1 = 0');
+        }
     }
 }

@@ -45,7 +45,7 @@ class AppointmentController extends Controller
     {
         $this->authorize('create', Appointment::class);
 
-        $patients = Patient::query()->where('is_active', true)->where('is_dead', false)->orderBy('name')->limit(200)->get();
+        $patients = $this->patientQuery()->orderBy('name')->limit(200)->get();
         $doctors = $this->doctorQuery()->orderBy('name')->get();
 
         return view('appointments.create', compact('patients', 'doctors'));
@@ -97,6 +97,20 @@ class AppointmentController extends Controller
             $query->where(function ($q) use ($branchId) {
                 $q->where('branch_id', $branchId)->orWhereNull('branch_id');
             });
+        }
+
+        return $query;
+    }
+
+    private function patientQuery()
+    {
+        $query = Patient::query()->where('is_active', true)->where('is_dead', false);
+        $branchId = $this->branchContext->id();
+
+        if ($branchId) {
+            $query->accessibleFromBranch($branchId);
+        } elseif ($this->branchContext->hasAnyActiveBranches()) {
+            $query->whereRaw('1 = 0');
         }
 
         return $query;

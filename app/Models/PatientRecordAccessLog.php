@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PatientRecordAccessLog extends Model
 {
-    protected $fillable = ['patient_id', 'user_id', 'action', 'ip_address', 'user_agent', 'meta', 'accessed_at'];
+    protected $fillable = ['patient_id', 'branch_id', 'user_id', 'action', 'ip_address', 'user_agent', 'meta', 'accessed_at'];
 
     protected function casts(): array
     {
@@ -17,6 +17,11 @@ class PatientRecordAccessLog extends Model
     public function patient(): BelongsTo
     {
         return $this->belongsTo(Patient::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function user(): BelongsTo

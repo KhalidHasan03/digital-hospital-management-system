@@ -13,6 +13,7 @@ use App\Modules\Opd\Http\Requests\StoreOpdVisitRequest;
 use App\Modules\Opd\Http\Requests\StorePrescriptionRequest;
 use App\Modules\Opd\Services\OpdClinicalService;
 use App\Modules\Opd\Services\OpdService;
+use App\Support\BranchContext;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class OpdVisitController extends Controller
         private readonly OpdService $service,
         private readonly CaseService $cases,
         private readonly OpdClinicalService $clinical,
+        private readonly BranchContext $branchContext,
     ) {}
 
     public function index(Request $request): View
@@ -42,7 +44,7 @@ class OpdVisitController extends Controller
 
     public function create(Request $request): View
     {
-        $patients = Patient::query()->where('is_active', true)->where('is_dead', false)->orderBy('name')->limit(200)->get();
+        $patients = $this->patientQuery()->orderBy('name')->limit(200)->get();
         $doctors = Staff::query()->where('is_doctor', true)->where('is_active', true)->orderBy('name')->get();
         $appointment = null;
         if ($request->integer('appointment_id')) {
@@ -103,5 +105,19 @@ class OpdVisitController extends Controller
         $pdf = Pdf::loadView('opd.prescription-print', compact('visit', 'prescription'));
 
         return $pdf->download($prescription->prescription_no.'.pdf');
+    }
+
+    private function patientQuery()
+    {
+        $query = Patient::query()->where('is_active', true)->where('is_dead', false);
+        $branchId = $this->branchContext->id();
+
+        if ($branchId) {
+            $query->accessibleFromBranch($branchId);
+        } elseif ($this->branchContext->hasAnyActiveBranches()) {
+            $query->whereRaw('1 = 0');
+        }
+
+        return $query;
     }
 }

@@ -2,11 +2,14 @@
 
 namespace App\Modules\Opd\Services;
 
-use App\Models\Appointment;
 use App\Models\OpdVisit;
 use App\Models\Patient;
+use App\Modules\Billing\Services\InvoiceService;
 use App\Modules\Case\Services\CaseService;
+use App\Modules\Dashboard\Services\DashboardService;
+use App\Support\BranchContext;
 use App\Support\SequenceGenerator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -15,7 +18,9 @@ class OpdService
 {
     public function __construct(
         private readonly SequenceGenerator $sequences,
+        private readonly InvoiceService $invoices,
         private readonly CaseService $cases,
+        private readonly BranchContext $branchContext,
     ) {}
 
     public function create(array $data): OpdVisit
@@ -23,42 +28,60 @@ class OpdService
         return DB::transaction(function () use ($data) {
             $patient = Patient::query()->findOrFail($data['patient_id']);
             if (! $patient->canReceiveClinicalServices()) {
-                throw ValidationException::withMessages(['patient_id' => 'Patient is inactive, deceased, or deleted and cannot be registered for OPD.']);
+                throw ValidationException::withMessages(['patient_id' => 'Patient is inactive, deceased, or deleted and cannot receive OPD services.']);
             }
 
-            $appointment = null;
-            if (! empty($data['appointment_id'])) {
-                $appointment = Appointment::query()->lockForUpdate()->findOrFail($data['appointment_id']);
+            $branchId = $this->branchContext->id() ?? ($data['branch_id'] ?? null);
+            if ($branchId && $this->branchContext->hasAnyActiveBranches() && ! $patient->hasBranchAccess((int) $branchId)) {
+                throw ValidationException::withMessages(['patient_id' => 'Selected patient is not accessible from the active branch.']);
             }
 
-            $caseId = $data['case_reference_id'] ?? $appointment?->case_reference_id;
-            $case = $this->cases->openOrReuse($patient->id, 'opd', $caseId ? (int) $caseId : null);
+            $case = $this->cases->openOrReuse(
+                (int) $data['patient_id'],
+                'opd',
+                isset($data['case_reference_id']) ? (int) $data['case_reference_id'] : null,
+            );
 
             $visit = OpdVisit::create([
-                'branch_id' => $data['branch_id'] ?? null,
+                'branch_id' => $branchId,
                 'opd_no' => $this->sequences->next('OPD'),
-                'appointment_id' => $appointment?->id,
-                'case_reference_id' => $case->id,
-                'patient_id' => $patient->id,
+                'case_reference_id' => $case?->id,
+                'patient_id' => $data['patient_id'],
+                'appointment_id' => $data['appointment_id'] ?? null,
                 'doctor_id' => $data['doctor_id'],
-                'visit_at' => $data['visit_at'] ?? now(),
-                'status' => $data['status'] ?? 'registered',
-                'visit_type' => $data['visit_type'] ?? 'opd',
-                'consultation_fee' => $data['consultation_fee'] ?? 0,
+                'visit_at' => Carbon::parse($data['visit_at'] ?? now()),
+                'is_follow_up' => (bool) ($data['is_follow_up'] ?? false),
+                'source' => $data['source'] ?? 'walk_in',
+                'consultation_fee' => $data['consultation_fee'] ?? $data['fee'] ?? 0,
                 'symptoms' => $data['symptoms'] ?? null,
                 'notes' => $data['notes'] ?? null,
-                'invoice_id' => $data['invoice_id'] ?? null,
                 'created_by' => Auth::id(),
             ]);
 
-            if ($appointment) {
-                $appointment->update([
-                    'status' => $appointment->canTransitionTo(Appointment::STATUS_CHECKED_IN) ? Appointment::STATUS_CHECKED_IN : $appointment->status,
-                    'case_reference_id' => $appointment->case_reference_id ?: $case->id,
+            $fee = (float) ($data['consultation_fee'] ?? $data['fee'] ?? 0);
+            if ($fee > 0) {
+                $invoice = $this->invoices->create([
+                    'patient_id' => $visit->patient_id,
+                    'case_reference_id' => $visit->case_reference_id,
+                    'visit_type' => 'opd',
+                    'invoice_date' => $visit->visit_at->toDateString(),
+                    'notes' => 'OPD registration '.$visit->opd_no,
+                    'items' => [[
+                        'description' => 'OPD registration fee ('.$visit->opd_no.')',
+                        'quantity' => '1',
+                        'unit_price' => (string) $fee,
+                    ]],
                 ]);
+                $visit->update(['invoice_id' => $invoice->id]);
             }
 
-            return $visit->fresh(['patient', 'doctor', 'appointment', 'invoice', 'caseReference']);
+            if (! empty($data['appointment_id'])) {
+                $visit->appointment?->update(['status' => 'checked_in']);
+            }
+
+            DashboardService::flush();
+
+            return $visit->fresh(['invoice', 'patient', 'doctor', 'caseReference']);
         });
     }
 }

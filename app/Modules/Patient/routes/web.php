@@ -15,5 +15,6 @@ Route::middleware(['auth:staff'])->group(function () {
     Route::patch('patients/{patient}/mark-deceased', [PatientController::class, 'markDeceased'])->name('patients.mark-deceased')->middleware('permission:patients.edit');
     Route::get('patients/{patient}/id-card', [PatientController::class, 'idCard'])->name('patients.id-card')->middleware('permission:patients.view');
     Route::get('patients/{patient}/id-card/download', [PatientController::class, 'downloadIdCard'])->name('patients.id-card.download')->middleware('permission:patients.view');
+    Route::post('patients/{patient}/branch-access', [PatientController::class, 'grantBranchAccess'])->name('patients.branch-access.grant')->middleware('permission:patients.edit');
     Route::post('patients/import', [PatientController::class, 'import'])->name('patients.import')->middleware('permission:patients.add');
 });

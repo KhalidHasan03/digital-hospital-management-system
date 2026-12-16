@@ -6,10 +6,12 @@ use App\Models\Appointment;
 use App\Models\BloodGroup;
 use App\Models\Medicine;
 use App\Models\MedicineBatch;
+use App\Models\Patient;
 use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Modules\Dashboard\Services\DashboardService;
 use App\Policies\AppointmentPolicy;
+use App\Policies\PatientPolicy;
 use App\Support\BranchContext;
 use App\Support\Dashboard\WidgetRegistry;
 use Illuminate\Support\Facades\Gate;
@@ -26,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Appointment::class, AppointmentPolicy::class);
+        Gate::policy(Patient::class, PatientPolicy::class);
 
         $widgets = $this->app->make(WidgetRegistry::class);
         $dashboard = fn () => $this->app->make(DashboardService::class);

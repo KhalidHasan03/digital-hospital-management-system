@@ -34,7 +34,7 @@ class AppointmentService
                 throw ValidationException::withMessages(['patient_id' => 'Patient is inactive, deceased, or deleted and cannot be booked.']);
             }
 
-            $this->assertSameBranch('patient_id', $patient->branch_id ?? null, $branchId);
+            $this->assertPatientBranchAccess($patient, $branchId);
 
             $doctor = Staff::query()->findOrFail($data['doctor_id']);
             $this->assertSameBranch('doctor_id', $doctor->branch_id ?? null, $branchId);
@@ -126,6 +126,21 @@ class AppointmentService
         return $appointment->fresh();
     }
 
+    private function assertPatientBranchAccess(Patient $patient, $contextBranchId): void
+    {
+        if (! $contextBranchId) {
+            return;
+        }
+
+        if (! $this->branchContext->hasAnyActiveBranches()) {
+            return;
+        }
+
+        if (! $patient->hasBranchAccess((int) $contextBranchId)) {
+            throw ValidationException::withMessages(['patient_id' => 'Selected patient is not accessible from the active branch.']);
+        }
+    }
+
     private function assertSameBranch(string $field, $recordBranchId, $contextBranchId): void
     {
         if (! $contextBranchId || ! $recordBranchId) {
@@ -139,13 +154,11 @@ class AppointmentService
 
     private function lockDoctorDay(int $doctorId, Carbon $date): void
     {
-        // lock existing appointments for doctor/day to serialize capacity checks
         Appointment::query()
             ->where('doctor_id', $doctorId)
             ->whereDate('appointment_date', $date->toDateString())
             ->lockForUpdate()
             ->get();
-        // also lock matching schedule rows if any
         DoctorSchedule::query()
             ->where('doctor_id', $doctorId)
             ->where('weekday', (int) $date->dayOfWeek)
@@ -168,7 +181,7 @@ class AppointmentService
 
         $schedules = $scheduleQuery->get();
         if ($schedules->isEmpty()) {
-            return; // MVP flexibility when no schedule configured
+            return;
         }
 
         $max = (int) $schedules->sum('max_patients');
