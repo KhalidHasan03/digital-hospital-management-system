@@ -2,14 +2,17 @@
 
 namespace App\Providers;
 
+use App\Models\Appointment;
 use App\Models\BloodGroup;
 use App\Models\Medicine;
 use App\Models\MedicineBatch;
 use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Modules\Dashboard\Services\DashboardService;
+use App\Policies\AppointmentPolicy;
 use App\Support\BranchContext;
 use App\Support\Dashboard\WidgetRegistry;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -22,13 +25,15 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::policy(Appointment::class, AppointmentPolicy::class);
+
         $widgets = $this->app->make(WidgetRegistry::class);
         $dashboard = fn () => $this->app->make(DashboardService::class);
 
         $widgets->register('dashboard.revenue_mtd', 'Revenue This Month', function () use ($dashboard) {
             $s = $dashboard()->summary();
 
-            return ['count' => '৳'.number_format((float) $s['net_revenue_mtd'], 2), 'items' => ['Refunds: ৳'.number_format((float) $s['refund_mtd'], 2)], 'link' => route('reports.income-by-module')];
+            return ['count' => '?3'.number_format((float) $s['net_revenue_mtd'], 2), 'items' => ['Refunds: ?3'.number_format((float) $s['refund_mtd'], 2)], 'link' => route('reports.income-by-module')];
         }, 'reports.view', 10);
 
         $widgets->register('dashboard.occupancy', 'Bed Occupancy', function () use ($dashboard) {
@@ -46,7 +51,7 @@ class AppServiceProvider extends ServiceProvider
         $widgets->register('dashboard.outstanding_dues', 'Outstanding Dues', function () use ($dashboard) {
             $s = $dashboard()->summary();
 
-            return ['count' => '৳'.number_format((float) $s['outstanding_sum'], 2), 'items' => ["Invoices: {$s['outstanding_count']}"], 'link' => route('reports.outstanding-dues')];
+            return ['count' => '?3'.number_format((float) $s['outstanding_sum'], 2), 'items' => ["Invoices: {$s['outstanding_count']}"], 'link' => route('reports.outstanding-dues')];
         }, 'billing.view', 40);
 
         $widgets->register('pharmacy.low_stock', 'Low Stock Medicines', function () {

@@ -3,10 +3,13 @@
 namespace App\Modules\Appointment\Services;
 
 use App\Models\Appointment;
+use App\Models\CaseReference;
 use App\Models\DoctorSchedule;
 use App\Models\Patient;
+use App\Models\Staff;
 use App\Modules\Billing\Services\InvoiceService;
 use App\Modules\Dashboard\Services\DashboardService;
+use App\Support\BranchContext;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -18,15 +21,23 @@ class AppointmentService
     public function __construct(
         private readonly SequenceGenerator $sequences,
         private readonly InvoiceService $invoices,
+        private readonly BranchContext $branchContext,
     ) {}
 
     public function create(array $data): Appointment
     {
         return DB::transaction(function () use ($data) {
+            $branchId = $this->branchContext->id() ?? ($data['branch_id'] ?? null);
+
             $patient = Patient::query()->findOrFail($data['patient_id']);
             if (! $patient->canReceiveClinicalServices()) {
                 throw ValidationException::withMessages(['patient_id' => 'Patient is inactive, deceased, or deleted and cannot be booked.']);
             }
+
+            $this->assertSameBranch('patient_id', $patient->branch_id ?? null, $branchId);
+
+            $doctor = Staff::query()->findOrFail($data['doctor_id']);
+            $this->assertSameBranch('doctor_id', $doctor->branch_id ?? null, $branchId);
 
             $date = Carbon::parse($data['appointment_date']);
             $this->lockDoctorDay($data['doctor_id'], $date);
@@ -40,13 +51,30 @@ class AppointmentService
 
             $this->assertNoConflict($data, $date);
 
+            $scheduleId = $data['doctor_schedule_id'] ?? null;
+            if ($scheduleId) {
+                $schedule = DoctorSchedule::query()->findOrFail($scheduleId);
+                if ((int) $schedule->doctor_id !== (int) $data['doctor_id']) {
+                    throw ValidationException::withMessages(['doctor_schedule_id' => 'Selected schedule does not belong to the selected doctor.']);
+                }
+            }
+
+            $caseReferenceId = $data['case_reference_id'] ?? null;
+            if ($caseReferenceId) {
+                $case = CaseReference::query()->findOrFail($caseReferenceId);
+                if ((int) $case->patient_id !== (int) $data['patient_id']) {
+                    throw ValidationException::withMessages(['case_reference_id' => 'Case reference does not belong to the selected patient.']);
+                }
+                $this->assertSameBranch('case_reference_id', $case->branch_id ?? null, $branchId);
+            }
+
             $appointment = Appointment::create([
-                'branch_id' => $data['branch_id'] ?? null,
+                'branch_id' => $branchId,
                 'appointment_no' => $this->sequences->next('APT'),
                 'patient_id' => $data['patient_id'],
                 'doctor_id' => $data['doctor_id'],
-                'doctor_schedule_id' => $data['doctor_schedule_id'] ?? null,
-                'case_reference_id' => $data['case_reference_id'] ?? null,
+                'doctor_schedule_id' => $scheduleId,
+                'case_reference_id' => $caseReferenceId,
                 'appointment_date' => $date->toDateString(),
                 'start_time' => $data['start_time'] ?? null,
                 'end_time' => $data['end_time'] ?? null,
@@ -96,6 +124,17 @@ class AppointmentService
         DashboardService::flush();
 
         return $appointment->fresh();
+    }
+
+    private function assertSameBranch(string $field, $recordBranchId, $contextBranchId): void
+    {
+        if (! $contextBranchId || ! $recordBranchId) {
+            return;
+        }
+
+        if ((int) $recordBranchId !== (int) $contextBranchId) {
+            throw ValidationException::withMessages([$field => 'Selected record does not belong to the active branch.']);
+        }
     }
 
     private function lockDoctorDay(int $doctorId, Carbon $date): void

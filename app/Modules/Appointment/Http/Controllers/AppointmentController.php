@@ -11,6 +11,7 @@ use App\Modules\Appointment\Http\Requests\UpdateAppointmentStatusRequest;
 use App\Modules\Appointment\Services\AppointmentService;
 use App\Modules\Billing\Http\Requests\StorePaymentRequest;
 use App\Modules\Billing\Services\PaymentService;
+use App\Support\BranchContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -20,10 +21,13 @@ class AppointmentController extends Controller
     public function __construct(
         private readonly AppointmentService $service,
         private readonly PaymentService $payments,
+        private readonly BranchContext $branchContext,
     ) {}
 
     public function index(Request $request): View
     {
+        $this->authorize('viewAny', Appointment::class);
+
         $q = Appointment::query()->with(['patient', 'doctor', 'invoice'])->latest('appointment_date')->latest();
         if ($date = $request->string('date')->toString()) {
             $q->whereDate('appointment_date', $date);
@@ -32,15 +36,17 @@ class AppointmentController extends Controller
             $q->where('doctor_id', $doctor);
         }
         $appointments = $q->paginate(20)->withQueryString();
-        $doctors = Staff::query()->where('is_doctor', true)->where('is_active', true)->orderBy('name')->get();
+        $doctors = $this->doctorQuery()->orderBy('name')->get();
 
         return view('appointments.index', compact('appointments', 'doctors', 'date', 'doctor'));
     }
 
     public function create(): View
     {
+        $this->authorize('create', Appointment::class);
+
         $patients = Patient::query()->where('is_active', true)->where('is_dead', false)->orderBy('name')->limit(200)->get();
-        $doctors = Staff::query()->where('is_doctor', true)->where('is_active', true)->orderBy('name')->get();
+        $doctors = $this->doctorQuery()->orderBy('name')->get();
 
         return view('appointments.create', compact('patients', 'doctors'));
     }
@@ -54,6 +60,8 @@ class AppointmentController extends Controller
 
     public function show(Appointment $appointment): View
     {
+        $this->authorize('view', $appointment);
+
         $appointment->load(['patient', 'doctor', 'schedule.shift', 'caseReference', 'creator', 'invoice.payments']);
 
         return view('appointments.show', compact('appointment'));
@@ -61,6 +69,8 @@ class AppointmentController extends Controller
 
     public function updateStatus(UpdateAppointmentStatusRequest $request, Appointment $appointment): RedirectResponse
     {
+        $this->authorize('update', $appointment);
+
         $this->service->updateStatus($appointment, $request->validated()['status']);
 
         return back()->with('status', 'Appointment status updated.');
@@ -68,11 +78,27 @@ class AppointmentController extends Controller
 
     public function storePayment(StorePaymentRequest $request, Appointment $appointment): RedirectResponse
     {
+        $this->authorize('update', $appointment);
+
         if (! $appointment->invoice_id) {
             return back()->withErrors(['payment' => 'No invoice linked to this appointment.']);
         }
         $this->payments->record($appointment->invoice()->firstOrFail(), $request->validated());
 
         return back()->with('status', 'Payment recorded.');
+    }
+
+    private function doctorQuery()
+    {
+        $query = Staff::query()->where('is_doctor', true)->where('is_active', true);
+
+        $branchId = $this->branchContext->id();
+        if ($branchId) {
+            $query->where(function ($q) use ($branchId) {
+                $q->where('branch_id', $branchId)->orWhereNull('branch_id');
+            });
+        }
+
+        return $query;
     }
 }
