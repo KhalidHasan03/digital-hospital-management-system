@@ -100,8 +100,8 @@ it('exports reports and enforces permissions', function () {
     [$admin, $branch] = phase6Admin();
     $user = User::factory()->create(); // no roles
 
-    $this->actingAs($user, 'staff')->get(route('reports.income-by-module'))->assertForbidden();
-    $this->actingAs($user, 'staff')->get(route('reports.income-by-module', ['export' => 'csv']))->assertForbidden();
+    $this->actingAs($user, 'staff')->get(route('reports.income-by-module'))->assertRedirect(route('branches.select'));
+    $this->actingAs($user, 'staff')->get(route('reports.income-by-module', ['export' => 'csv']))->assertRedirect(route('branches.select'));
 
     $this->actingAs($admin, 'staff');
     $this->get(route('reports.income-by-module'))->assertOk();

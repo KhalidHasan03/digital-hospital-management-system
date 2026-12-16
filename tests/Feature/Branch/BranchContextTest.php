@@ -65,7 +65,7 @@ test('inactive membership is rejected for switching and resolution', function ()
 
     $response = $this->actingAs($user, 'staff')->get(route('dashboard'));
 
-    $response->assertForbidden();
+    $response->assertRedirect(route('branches.select'));
     expect(session(BranchContext::SESSION_KEY))->toBeNull();
 });
 
@@ -149,7 +149,8 @@ test('missing branch context is handled safely', function () {
 
     $response = $this->actingAs($user, 'staff')->get(route('dashboard'));
 
-    $response->assertForbidden();
+    $response->assertRedirect(route('branches.select'));
+    $this->get(route('branches.select'))->assertOk();
 });
 
 test('user with memberships but no selected context is redirected to branch selection', function () {
@@ -177,4 +178,44 @@ test('normal user without membership cannot login when active branches exist', f
 
     $this->assertGuest('staff');
     $response->assertSessionHasErrors('email');
+});
+
+test('logout clears branch context and audit does not leak', function () {
+    $branch = makeBranch();
+    $user = User::factory()->create();
+    attachBranch($user, $branch);
+
+    $this->actingAs($user, 'staff')->get(route('dashboard'))->assertOk();
+    expect(session(BranchContext::SESSION_KEY))->toBe($branch->id);
+
+    $this->post(route('logout'))->assertRedirect('/');
+
+    $this->assertGuest('staff');
+    expect(session(BranchContext::SESSION_KEY))->toBeNull();
+});
+
+test('login resolves single membership and regenerates session', function () {
+    $branch = makeBranch();
+    $user = User::factory()->create(['password' => Hash::make('password')]);
+    attachBranch($user, $branch);
+    $old = session()->getId();
+
+    $response = $this->post('/login', ['email' => $user->email, 'password' => 'password']);
+
+    $response->assertRedirect(route('dashboard', absolute: false));
+    $this->assertAuthenticatedAs($user, 'staff');
+    expect(session(BranchContext::SESSION_KEY))->toBe($branch->id);
+    expect(session()->getId())->not->toBe($old);
+});
+
+test('super admin with no memberships can bootstrap by selecting active branch', function () {
+    $this->seed(RolesAndPermissionsSeeder::class);
+    $branch = makeBranch(['code' => 'BOOT', 'name' => 'Bootstrap']);
+    $admin = User::factory()->create();
+    $admin->assignRole('Super Admin');
+
+    $this->actingAs($admin, 'staff')->get(route('dashboard'))->assertRedirect(route('branches.select'));
+
+    $this->post(route('branches.switch'), ['branch_id' => $branch->id])->assertRedirect(route('dashboard'));
+    expect(app(BranchContext::class)->id())->toBe($branch->id);
 });

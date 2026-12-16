@@ -12,10 +12,13 @@ return new class extends Migration
             ->whereNotNull('staff.user_id')
             ->whereNotNull('staff.branch_id')
             ->select('staff.user_id', 'staff.branch_id')
+            ->orderBy('staff.user_id')
+            ->orderBy('staff.branch_id')
             ->distinct()
             ->get();
 
         $now = now();
+        $seenUsers = [];
 
         foreach ($rows as $row) {
             $exists = DB::table('branch_user')
@@ -24,17 +27,26 @@ return new class extends Migration
                 ->exists();
 
             if ($exists) {
+                $seenUsers[$row->user_id] = true;
+
                 continue;
             }
+
+            $hasDefault = DB::table('branch_user')
+                ->where('user_id', $row->user_id)
+                ->where('is_default', true)
+                ->exists();
 
             DB::table('branch_user')->insert([
                 'user_id' => $row->user_id,
                 'branch_id' => $row->branch_id,
                 'is_active' => true,
-                'is_default' => true,
+                'is_default' => ! $hasDefault && ! isset($seenUsers[$row->user_id]),
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
+
+            $seenUsers[$row->user_id] = true;
         }
     }
 

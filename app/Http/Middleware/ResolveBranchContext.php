@@ -42,7 +42,7 @@ class ResolveBranchContext
             }
 
             if (! $this->branchContext->isSuperAdmin($user)) {
-                abort(403, 'No active branch membership assigned.');
+                return redirect()->route('branches.select');
             }
         }
 
