@@ -53,6 +53,8 @@ class AppointmentController extends Controller
 
     public function store(StoreAppointmentRequest $request): RedirectResponse
     {
+        $this->authorize('create', Appointment::class);
+
         $appointment = $this->service->create($request->validated());
 
         return redirect()->route('appointments.show', $appointment)->with('status', 'Appointment created.');

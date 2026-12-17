@@ -4,13 +4,17 @@ namespace App\Providers;
 
 use App\Models\Appointment;
 use App\Models\BloodGroup;
+use App\Models\DoctorSchedule;
 use App\Models\Medicine;
 use App\Models\MedicineBatch;
+use App\Models\OpdVisit;
 use App\Models\Patient;
 use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Modules\Dashboard\Services\DashboardService;
 use App\Policies\AppointmentPolicy;
+use App\Policies\DoctorSchedulePolicy;
+use App\Policies\OpdVisitPolicy;
 use App\Policies\PatientPolicy;
 use App\Support\BranchContext;
 use App\Support\Dashboard\WidgetRegistry;
@@ -29,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Appointment::class, AppointmentPolicy::class);
         Gate::policy(Patient::class, PatientPolicy::class);
+        Gate::policy(OpdVisit::class, OpdVisitPolicy::class);
+        Gate::policy(DoctorSchedule::class, DoctorSchedulePolicy::class);
 
         $widgets = $this->app->make(WidgetRegistry::class);
         $dashboard = fn () => $this->app->make(DashboardService::class);

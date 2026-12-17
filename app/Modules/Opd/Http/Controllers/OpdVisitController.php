@@ -30,6 +30,8 @@ class OpdVisitController extends Controller
 
     public function index(Request $request): View
     {
+        $this->authorize('viewAny', OpdVisit::class);
+
         $q = OpdVisit::query()->with(['patient', 'doctor', 'appointment', 'caseReference'])->latest('visit_at');
         if ($search = $request->string('q')->toString()) {
             $q->where(function ($qq) use ($search) {
@@ -44,11 +46,13 @@ class OpdVisitController extends Controller
 
     public function create(Request $request): View
     {
+        $this->authorize('create', OpdVisit::class);
+
         $patients = $this->patientQuery()->orderBy('name')->limit(200)->get();
-        $doctors = Staff::query()->where('is_doctor', true)->where('is_active', true)->orderBy('name')->get();
+        $doctors = $this->doctorQuery()->orderBy('name')->get();
         $appointment = null;
         if ($request->integer('appointment_id')) {
-            $appointment = Appointment::with(['patient', 'doctor'])->find($request->integer('appointment_id'));
+            $appointment = Appointment::query()->with(['patient', 'doctor'])->find($request->integer('appointment_id'));
         }
         $openCases = collect();
         $patientId = old('patient_id', $appointment?->patient_id);
@@ -61,6 +65,8 @@ class OpdVisitController extends Controller
 
     public function store(StoreOpdVisitRequest $request): RedirectResponse
     {
+        $this->authorize('create', OpdVisit::class);
+
         $visit = $this->service->create($request->validated());
 
         return redirect()->route('opd.visits.show', $visit)->with('status', 'OPD visit registered.');
@@ -68,6 +74,8 @@ class OpdVisitController extends Controller
 
     public function show(OpdVisit $visit): View
     {
+        $this->authorize('view', $visit);
+
         $visit->load(['patient', 'doctor', 'appointment', 'caseReference', 'invoice', 'creator', 'checkups.doctor', 'prescriptions.items', 'prescriptions.doctor']);
         $this->clinical->auditView($visit->patient_id, 'opd_visit');
 
@@ -76,6 +84,8 @@ class OpdVisitController extends Controller
 
     public function storeCheckup(StoreOpdCheckupRequest $request, OpdVisit $visit): RedirectResponse
     {
+        $this->authorize('update', $visit);
+
         $this->clinical->saveCheckup($visit, $request->validated());
 
         return redirect()->route('opd.visits.show', $visit)->with('status', 'Checkup saved.');
@@ -83,6 +93,8 @@ class OpdVisitController extends Controller
 
     public function storePrescription(StorePrescriptionRequest $request, OpdVisit $visit): RedirectResponse
     {
+        $this->authorize('update', $visit);
+
         $this->clinical->savePrescription($visit, $request->validated());
 
         return redirect()->route('opd.visits.show', $visit)->with('status', 'Prescription saved.');
@@ -90,6 +102,8 @@ class OpdVisitController extends Controller
 
     public function printPrescription(OpdVisit $visit, int $prescription): View
     {
+        $this->authorize('view', $visit);
+
         $visit->load(['patient', 'doctor', 'caseReference']);
         $prescription = $visit->prescriptions()->with('items', 'doctor')->findOrFail($prescription);
         $this->clinical->auditPrint($visit->patient_id, 'prescription');
@@ -99,6 +113,8 @@ class OpdVisitController extends Controller
 
     public function prescriptionPdf(OpdVisit $visit, int $prescription)
     {
+        $this->authorize('view', $visit);
+
         $visit->load(['patient', 'doctor', 'caseReference']);
         $prescription = $visit->prescriptions()->with('items', 'doctor')->findOrFail($prescription);
         $this->clinical->auditPrint($visit->patient_id, 'prescription_pdf');
@@ -116,6 +132,20 @@ class OpdVisitController extends Controller
             $query->accessibleFromBranch($branchId);
         } elseif ($this->branchContext->hasAnyActiveBranches()) {
             $query->whereRaw('1 = 0');
+        }
+
+        return $query;
+    }
+
+    private function doctorQuery()
+    {
+        $query = Staff::query()->where('is_doctor', true)->where('is_active', true);
+        $branchId = $this->branchContext->id();
+
+        if ($branchId) {
+            $query->where(function ($q) use ($branchId) {
+                $q->where('branch_id', $branchId)->orWhereNull('branch_id');
+            });
         }
 
         return $query;

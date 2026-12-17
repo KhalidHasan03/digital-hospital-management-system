@@ -16,9 +16,12 @@ class BranchContext
 
     private bool $resolved = false;
 
+    private ?int $resolvedForUserId = null;
+
     public function resolveForUser(?User $user): void
     {
         $this->resolved = true;
+        $this->resolvedForUserId = $user?->id;
         $this->activeBranch = null;
         $this->activeBranchId = null;
 
@@ -59,16 +62,21 @@ class BranchContext
         $this->activeBranchId = null;
         $this->activeBranch = null;
         $this->resolved = false;
+        $this->resolvedForUserId = null;
         session()->forget(self::SESSION_KEY);
     }
 
     public function id(): ?int
     {
+        $this->ensureResolved();
+
         return $this->activeBranchId;
     }
 
     public function current(): ?Branch
     {
+        $this->ensureResolved();
+
         if (! $this->activeBranchId) {
             return null;
         }
@@ -89,6 +97,8 @@ class BranchContext
 
     public function hasContext(): bool
     {
+        $this->ensureResolved();
+
         return $this->activeBranchId !== null && $this->current() !== null;
     }
 
@@ -177,5 +187,23 @@ class BranchContext
     public function hasAnyActiveBranches(): bool
     {
         return Branch::query()->where('is_active', true)->exists();
+    }
+
+    private function ensureResolved(): void
+    {
+        $user = auth('staff')->user();
+        $userId = $user?->id;
+
+        if ($this->resolved && $this->resolvedForUserId === $userId) {
+            return;
+        }
+
+        if ($user instanceof User) {
+            $this->resolveForUser($user);
+
+            return;
+        }
+
+        $this->clear();
     }
 }

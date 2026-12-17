@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasBranchScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Prescription extends Model
 {
+    use HasBranchScope;
     use HasFactory;
 
     protected $fillable = ['branch_id', 'opd_visit_id', 'case_reference_id', 'patient_id', 'doctor_id', 'prescription_no', 'prescription_date', 'notes', 'created_by'];

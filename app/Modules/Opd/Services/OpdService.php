@@ -2,8 +2,10 @@
 
 namespace App\Modules\Opd\Services;
 
+use App\Models\Appointment;
 use App\Models\OpdVisit;
 use App\Models\Patient;
+use App\Models\Staff;
 use App\Modules\Billing\Services\InvoiceService;
 use App\Modules\Case\Services\CaseService;
 use App\Modules\Dashboard\Services\DashboardService;
@@ -36,11 +38,27 @@ class OpdService
                 throw ValidationException::withMessages(['patient_id' => 'Selected patient is not accessible from the active branch.']);
             }
 
+            $doctor = Staff::query()->findOrFail($data['doctor_id']);
+            $this->assertSameBranch('doctor_id', $doctor->branch_id ?? null, $branchId);
+
+            $appointment = null;
+            if (! empty($data['appointment_id'])) {
+                $appointment = Appointment::query()->findOrFail($data['appointment_id']);
+                $this->assertSameBranch('appointment_id', $appointment->branch_id ?? null, $branchId);
+                if ((int) $appointment->patient_id !== (int) $data['patient_id']) {
+                    throw ValidationException::withMessages(['appointment_id' => 'Appointment does not belong to the selected patient.']);
+                }
+                if ((int) $appointment->doctor_id !== (int) $data['doctor_id']) {
+                    throw ValidationException::withMessages(['appointment_id' => 'Appointment does not belong to the selected doctor.']);
+                }
+            }
+
             $case = $this->cases->openOrReuse(
                 (int) $data['patient_id'],
                 'opd',
                 isset($data['case_reference_id']) ? (int) $data['case_reference_id'] : null,
             );
+            $this->assertSameBranch('case_reference_id', $case?->branch_id, $branchId);
 
             $visit = OpdVisit::create([
                 'branch_id' => $branchId,
@@ -75,13 +93,24 @@ class OpdService
                 $visit->update(['invoice_id' => $invoice->id]);
             }
 
-            if (! empty($data['appointment_id'])) {
-                $visit->appointment?->update(['status' => 'checked_in']);
+            if ($appointment) {
+                $appointment->update(['status' => 'checked_in']);
             }
 
             DashboardService::flush();
 
             return $visit->fresh(['invoice', 'patient', 'doctor', 'caseReference']);
         });
+    }
+
+    private function assertSameBranch(string $field, $recordBranchId, $contextBranchId): void
+    {
+        if (! $contextBranchId || ! $recordBranchId) {
+            return;
+        }
+
+        if ((int) $recordBranchId !== (int) $contextBranchId) {
+            throw ValidationException::withMessages([$field => 'Selected record does not belong to the active branch.']);
+        }
     }
 }

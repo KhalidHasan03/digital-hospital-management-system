@@ -9,6 +9,7 @@ use App\Support\PatientRecordAudit;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class OpdClinicalService
 {
@@ -21,6 +22,7 @@ class OpdClinicalService
     {
         return DB::transaction(function () use ($visit, $data) {
             $checkup = OpdCheckup::create([
+                'branch_id' => $visit->branch_id,
                 'opd_visit_id' => $visit->id,
                 'case_reference_id' => $visit->case_reference_id,
                 'patient_id' => $visit->patient_id,
@@ -46,6 +48,7 @@ class OpdClinicalService
     {
         return DB::transaction(function () use ($visit, $data) {
             $prescription = Prescription::create([
+                'branch_id' => $visit->branch_id,
                 'opd_visit_id' => $visit->id,
                 'case_reference_id' => $visit->case_reference_id,
                 'patient_id' => $visit->patient_id,
@@ -68,6 +71,10 @@ class OpdClinicalService
                     'duration' => $item['duration'] ?? null,
                     'instruction' => $item['instruction'] ?? null,
                 ]);
+            }
+
+            if ($prescription->items()->count() === 0) {
+                throw ValidationException::withMessages(['items' => 'At least one prescription item is required.']);
             }
 
             return $prescription->load('items');

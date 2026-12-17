@@ -57,6 +57,7 @@ class AppointmentService
                 if ((int) $schedule->doctor_id !== (int) $data['doctor_id']) {
                     throw ValidationException::withMessages(['doctor_schedule_id' => 'Selected schedule does not belong to the selected doctor.']);
                 }
+                $this->assertSameBranch('doctor_schedule_id', $schedule->branch_id ?? null, $branchId);
             }
 
             $caseReferenceId = $data['case_reference_id'] ?? null;

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasBranchScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OpdVisit extends Model
 {
+    use HasBranchScope;
     use HasFactory;
 
     protected $fillable = [
@@ -19,6 +21,11 @@ class OpdVisit extends Model
     protected function casts(): array
     {
         return ['visit_at' => 'datetime', 'consultation_fee' => 'decimal:2'];
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function patient(): BelongsTo
