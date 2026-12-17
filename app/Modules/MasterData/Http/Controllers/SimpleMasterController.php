@@ -4,12 +4,19 @@ namespace App\Modules\MasterData\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\BedAllotment;
+use App\Models\BedGroup;
+use App\Models\BedType;
+use App\Models\Floor;
+use App\Support\BranchContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class SimpleMasterController extends Controller
 {
+    public function __construct(private readonly BranchContext $branchContext) {}
+
     public function index(Request $request): View
     {
         $model = $request->route('model');
@@ -24,6 +31,7 @@ class SimpleMasterController extends Controller
         $model = $request->route('model');
         $resource = $request->route('resource');
         $data = $this->validated($request, $resource);
+        $data = $this->applyBranchRules($resource, $data);
 
         if ($resource === 'beds' && ($data['status'] ?? 'available') === 'occupied') {
             return back()->withErrors(['status' => 'Cannot manually create a bed as occupied without an active allotment.'])->withInput();
@@ -40,6 +48,7 @@ class SimpleMasterController extends Controller
         $resource = $request->route('resource');
         $item = $model::findOrFail($id);
         $data = $this->validated($request, $resource);
+        $data = $this->applyBranchRules($resource, $data, $item);
 
         if ($resource === 'beds') {
             $hasActiveAllotment = BedAllotment::query()
@@ -109,5 +118,42 @@ class SimpleMasterController extends Controller
         }
 
         return $data;
+    }
+
+    private function applyBranchRules(string $resource, array $data, $item = null): array
+    {
+        if (! in_array($resource, ['floors', 'bed-groups', 'beds'], true)) {
+            return $data;
+        }
+
+        $branchId = $this->branchContext->id() ?? ($item?->branch_id ?? null);
+        if ($branchId) {
+            $data['branch_id'] = $branchId;
+        }
+
+        if ($resource === 'bed-groups') {
+            $floor = Floor::query()->findOrFail($data['floor_id']);
+            $bedType = BedType::query()->findOrFail($data['bed_type_id']);
+            $this->assertSameBranch('floor_id', $floor->branch_id ?? null, $branchId);
+        }
+
+        if ($resource === 'beds') {
+            $bedGroup = BedGroup::query()->findOrFail($data['bed_group_id']);
+            $bedType = BedType::query()->findOrFail($data['bed_type_id']);
+            $this->assertSameBranch('bed_group_id', $bedGroup->branch_id ?? null, $branchId);
+        }
+
+        return $data;
+    }
+
+    private function assertSameBranch(string $field, $valueBranchId, ?int $branchId): void
+    {
+        if (! $branchId || $valueBranchId === null) {
+            return;
+        }
+
+        if ((int) $valueBranchId !== (int) $branchId) {
+            throw ValidationException::withMessages([$field => 'Selected record does not belong to the active branch.']);
+        }
     }
 }

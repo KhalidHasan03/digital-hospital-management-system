@@ -5,6 +5,7 @@ namespace App\Modules\Billing\Services;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Modules\Dashboard\Services\DashboardService;
+use App\Support\BranchContext;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -15,12 +16,17 @@ class PaymentService
     public function __construct(
         private readonly SequenceGenerator $sequences,
         private readonly BillCalculator $calculator,
+        private readonly BranchContext $branchContext,
     ) {}
 
     public function record(Invoice $invoice, array $data): Payment
     {
         return DB::transaction(function () use ($invoice, $data) {
+            $branchId = $this->branchContext->id();
             $invoice = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            if ($branchId && $invoice->branch_id && (int) $invoice->branch_id !== (int) $branchId) {
+                throw ValidationException::withMessages(['invoice' => 'Selected invoice does not belong to the active branch.']);
+            }
             $type = $data['type'] ?? 'payment';
             $amount = $this->calculator->toMoney((string) $data['amount']);
 
@@ -52,7 +58,7 @@ class PaymentService
             }
 
             $payment = Payment::create([
-                'branch_id' => $invoice->branch_id,
+                'branch_id' => $invoice->branch_id ?? $branchId,
                 'payment_no' => $this->sequences->next($type === 'refund' ? 'REF' : 'PAY'),
                 'invoice_id' => $invoice->id,
                 'patient_id' => $invoice->patient_id,

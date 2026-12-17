@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasBranchScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BedGroup extends Model
 {
+    use HasBranchScope;
     use HasFactory;
 
     protected $fillable = ['branch_id', 'name', 'floor_id', 'bed_type_id', 'is_active'];

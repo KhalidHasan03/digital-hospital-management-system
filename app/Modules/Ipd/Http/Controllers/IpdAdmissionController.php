@@ -12,6 +12,7 @@ use App\Modules\Ipd\Http\Requests\DischargeRequest;
 use App\Modules\Ipd\Http\Requests\StoreAdmissionRequest;
 use App\Modules\Ipd\Http\Requests\TransferBedRequest;
 use App\Modules\Ipd\Services\IpdAdmissionService;
+use App\Support\BranchContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,10 +22,13 @@ class IpdAdmissionController extends Controller
     public function __construct(
         private readonly IpdAdmissionService $service,
         private readonly CaseService $cases,
+        private readonly BranchContext $branchContext,
     ) {}
 
     public function index(Request $request): View
     {
+        $this->authorize('viewAny', IpdAdmission::class);
+
         $q = IpdAdmission::query()->with(['patient', 'doctor', 'currentBedAllotment.bed'])->latest('admission_at');
         if ($status = $request->string('status')->toString()) {
             $q->where('status', $status);
@@ -42,9 +46,11 @@ class IpdAdmissionController extends Controller
 
     public function create(Request $request): View
     {
-        $patients = Patient::query()->where('is_active', true)->where('is_dead', false)->orderBy('name')->limit(200)->get();
-        $doctors = Staff::query()->where('is_doctor', true)->where('is_active', true)->orderBy('name')->get();
-        $beds = Bed::query()->with('bedGroup')->where('is_active', true)->where('status', 'available')->orderBy('name')->get();
+        $this->authorize('create', IpdAdmission::class);
+
+        $patients = $this->patientQuery()->orderBy('name')->limit(200)->get();
+        $doctors = $this->doctorQuery()->orderBy('name')->get();
+        $beds = $this->bedQuery()->with('bedGroup')->where('status', 'available')->orderBy('name')->get();
         $selectedPatient = $request->integer('patient_id');
         $openCases = $selectedPatient ? $this->cases->openCasesForPatient($selectedPatient) : collect();
 
@@ -53,6 +59,8 @@ class IpdAdmissionController extends Controller
 
     public function store(StoreAdmissionRequest $request): RedirectResponse
     {
+        $this->authorize('create', IpdAdmission::class);
+
         $admission = $this->service->admit($request->validated());
 
         return redirect()->route('ipd.admissions.show', $admission)->with('status', 'Patient admitted.');
@@ -60,14 +68,18 @@ class IpdAdmissionController extends Controller
 
     public function show(IpdAdmission $admission): View
     {
+        $this->authorize('view', $admission);
+
         $admission->load(['patient', 'doctor', 'caseReference', 'currentBedAllotment.bed', 'bedAllotments.bed']);
-        $beds = Bed::query()->with('bedGroup')->where('is_active', true)->where('status', 'available')->orderBy('name')->get();
+        $beds = $this->bedQuery()->with('bedGroup')->where('status', 'available')->orderBy('name')->get();
 
         return view('ipd.admissions.show', compact('admission', 'beds'));
     }
 
     public function transfer(TransferBedRequest $request, IpdAdmission $admission): RedirectResponse
     {
+        $this->authorize('update', $admission);
+
         $this->service->transferBed($admission, (int) $request->integer('bed_id'), $request->date('transfer_at'), $request->string('notes')->toString() ?: null);
 
         return redirect()->route('ipd.admissions.show', $admission)->with('status', 'Bed transferred.');
@@ -75,8 +87,47 @@ class IpdAdmissionController extends Controller
 
     public function discharge(DischargeRequest $request, IpdAdmission $admission): RedirectResponse
     {
+        $this->authorize('update', $admission);
+
         $this->service->discharge($admission, $request->validated());
 
         return redirect()->route('ipd.admissions.show', $admission)->with('status', 'Patient discharged.');
+    }
+
+    private function patientQuery()
+    {
+        $query = Patient::query()->where('is_active', true)->where('is_dead', false);
+        $branchId = $this->branchContext->id();
+        if ($branchId) {
+            $query->accessibleFromBranch($branchId);
+        } elseif ($this->branchContext->hasAnyActiveBranches()) {
+            $query->whereRaw('1 = 0');
+        }
+
+        return $query;
+    }
+
+    private function doctorQuery()
+    {
+        $query = Staff::query()->where('is_doctor', true)->where('is_active', true);
+        $branchId = $this->branchContext->id();
+        if ($branchId) {
+            $query->where(function ($q) use ($branchId) {
+                $q->where('branch_id', $branchId)->orWhereNull('branch_id');
+            });
+        }
+
+        return $query;
+    }
+
+    private function bedQuery()
+    {
+        $query = Bed::query()->where('is_active', true);
+        $branchId = $this->branchContext->id();
+        if ($branchId) {
+            $query->where('branch_id', $branchId);
+        }
+
+        return $query;
     }
 }

@@ -10,6 +10,7 @@ use App\Modules\Billing\Http\Requests\StoreInvoiceRequest;
 use App\Modules\Billing\Http\Requests\StorePaymentRequest;
 use App\Modules\Billing\Services\InvoiceService;
 use App\Modules\Billing\Services\PaymentService;
+use App\Support\BranchContext;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,10 +21,13 @@ class InvoiceController extends Controller
     public function __construct(
         private readonly InvoiceService $invoices,
         private readonly PaymentService $payments,
+        private readonly BranchContext $branchContext,
     ) {}
 
     public function index(Request $request): View
     {
+        $this->authorize('viewAny', Invoice::class);
+
         $q = Invoice::query()->with(['patient', 'bill'])->latest();
         if ($status = $request->string('status')->toString()) {
             $q->where('status', $status);
@@ -36,15 +40,17 @@ class InvoiceController extends Controller
         }
 
         $invoices = $q->paginate(15)->withQueryString();
-        $outstandingCount = Invoice::where('due_amount', '>', 0)->count();
-        $outstandingSum = Invoice::where('due_amount', '>', 0)->sum('due_amount');
+        $outstandingCount = Invoice::query()->where('due_amount', '>', 0)->count();
+        $outstandingSum = Invoice::query()->where('due_amount', '>', 0)->sum('due_amount');
 
         return view('billing.invoices.index', compact('invoices', 'search', 'status', 'outstandingCount', 'outstandingSum'));
     }
 
     public function create(): View
     {
-        $patients = Patient::query()->orderBy('name')->limit(200)->get();
+        $this->authorize('create', Invoice::class);
+
+        $patients = $this->patientQuery()->orderBy('name')->limit(200)->get();
         $charges = Charge::query()->where('is_active', true)->orderBy('name')->get();
 
         return view('billing.invoices.create', compact('patients', 'charges'));
@@ -52,6 +58,8 @@ class InvoiceController extends Controller
 
     public function store(StoreInvoiceRequest $request): RedirectResponse
     {
+        $this->authorize('create', Invoice::class);
+
         $invoice = $this->invoices->create($request->validated());
 
         return redirect()->route('billing.invoices.show', $invoice)->with('status', 'Invoice created.');
@@ -59,6 +67,8 @@ class InvoiceController extends Controller
 
     public function show(Invoice $invoice): View
     {
+        $this->authorize('view', $invoice);
+
         $invoice->load(['patient', 'bill', 'items.charge', 'payments.receiver', 'creator']);
 
         return view('billing.invoices.show', compact('invoice'));
@@ -66,6 +76,8 @@ class InvoiceController extends Controller
 
     public function storePayment(StorePaymentRequest $request, Invoice $invoice): RedirectResponse
     {
+        $this->authorize('update', $invoice);
+
         $this->payments->record($invoice, $request->validated());
 
         return redirect()->route('billing.invoices.show', $invoice)->with('status', 'Payment recorded.');
@@ -73,6 +85,8 @@ class InvoiceController extends Controller
 
     public function print(Invoice $invoice): View
     {
+        $this->authorize('view', $invoice);
+
         $invoice->load(['patient', 'bill', 'items.charge', 'payments', 'creator']);
 
         return view('billing.invoices.print', compact('invoice'));
@@ -80,9 +94,24 @@ class InvoiceController extends Controller
 
     public function pdf(Invoice $invoice)
     {
+        $this->authorize('view', $invoice);
+
         $invoice->load(['patient', 'bill', 'items.charge', 'payments', 'creator']);
         $pdf = Pdf::loadView('billing.invoices.print', compact('invoice'));
 
         return $pdf->download($invoice->invoice_no.'.pdf');
+    }
+
+    private function patientQuery()
+    {
+        $query = Patient::query();
+        $branchId = $this->branchContext->id();
+        if ($branchId) {
+            $query->accessibleFromBranch($branchId);
+        } elseif ($this->branchContext->hasAnyActiveBranches()) {
+            $query->whereRaw('1 = 0');
+        }
+
+        return $query;
     }
 }

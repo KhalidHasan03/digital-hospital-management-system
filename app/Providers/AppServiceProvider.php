@@ -3,19 +3,27 @@
 namespace App\Providers;
 
 use App\Models\Appointment;
+use App\Models\Bed;
 use App\Models\BloodGroup;
 use App\Models\DoctorSchedule;
+use App\Models\Invoice;
+use App\Models\IpdAdmission;
 use App\Models\Medicine;
 use App\Models\MedicineBatch;
 use App\Models\OpdVisit;
 use App\Models\Patient;
+use App\Models\Payment;
 use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Modules\Dashboard\Services\DashboardService;
 use App\Policies\AppointmentPolicy;
+use App\Policies\BedPolicy;
 use App\Policies\DoctorSchedulePolicy;
+use App\Policies\InvoicePolicy;
+use App\Policies\IpdAdmissionPolicy;
 use App\Policies\OpdVisitPolicy;
 use App\Policies\PatientPolicy;
+use App\Policies\PaymentPolicy;
 use App\Support\BranchContext;
 use App\Support\Dashboard\WidgetRegistry;
 use Illuminate\Support\Facades\Gate;
@@ -35,6 +43,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Patient::class, PatientPolicy::class);
         Gate::policy(OpdVisit::class, OpdVisitPolicy::class);
         Gate::policy(DoctorSchedule::class, DoctorSchedulePolicy::class);
+        Gate::policy(IpdAdmission::class, IpdAdmissionPolicy::class);
+        Gate::policy(Bed::class, BedPolicy::class);
+        Gate::policy(Invoice::class, InvoicePolicy::class);
+        Gate::policy(Payment::class, PaymentPolicy::class);
 
         $widgets = $this->app->make(WidgetRegistry::class);
         $dashboard = fn () => $this->app->make(DashboardService::class);

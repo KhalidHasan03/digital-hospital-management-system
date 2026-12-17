@@ -4,6 +4,7 @@ namespace Tests\Feature\Branch;
 
 use App\Models\Appointment;
 use App\Models\Branch;
+use App\Models\CaseReference;
 use App\Models\DoctorSchedule;
 use App\Models\OpdCheckup;
 use App\Models\OpdVisit;
@@ -127,6 +128,23 @@ class ClinicalBranchIsolationTest extends TestCase
         $this->actingAs($userA, 'staff');
         app(BranchContext::class)->setActiveBranch($branchB);
         $this->assertSame(0, DoctorSchedule::query()->count());
+    }
+
+    public function test_invalid_cross_branch_case_reference_returns_validation_error(): void
+    {
+        [$branchA, $branchB] = $this->branches();
+        $userA = $this->user($branchA, ['opd.add', 'opd.view']);
+        $doctorA = $this->doctor($branchA, 'Dr A');
+        $patientA = $this->patient($branchA, 'Patient A');
+        $patientB = $this->patient($branchB, 'Patient B');
+        $foreignCase = CaseReference::create(['branch_id' => $branchB->id, 'case_no' => 'CASE-B', 'patient_id' => $patientB->id, 'type' => 'opd', 'opened_at' => now()]);
+
+        $this->actingAs($userA, 'staff')->from(route('opd.visits.create'))->post(route('opd.visits.store'), [
+            'patient_id' => $patientA->id,
+            'doctor_id' => $doctorA->id,
+            'case_reference_id' => $foreignCase->id,
+            'visit_at' => now()->toDateTimeString(),
+        ])->assertRedirect(route('opd.visits.create'))->assertSessionHasErrors('case_reference_id');
     }
 
     private function branches(): array

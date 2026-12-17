@@ -83,7 +83,7 @@ test('case service reuses open case per patient episode and supports explicit sh
     expect($c3->id)->toBe($c1->id);
 
     $other = Patient::factory()->create();
-    expect(fn () => $svc->openOrReuse($other->id, 'opd', $c1->id))->toThrow(InvalidArgumentException::class);
+    expect(fn () => $svc->openOrReuse($other->id, 'opd', $c1->id))->toThrow(ValidationException::class);
     expect(CaseReference::where('patient_id', $p->id)->count())->toBe(1);
 });
 

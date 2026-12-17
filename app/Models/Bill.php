@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasBranchScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Bill extends Model
 {
+    use HasBranchScope;
     use HasFactory;
 
     protected $fillable = ['branch_id', 'bill_no', 'patient_id', 'case_reference_id', 'invoice_id', 'visit_type', 'bill_date', 'status', 'notes', 'created_by'];
@@ -36,5 +38,10 @@ class Bill extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 }

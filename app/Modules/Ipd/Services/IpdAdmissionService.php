@@ -7,8 +7,10 @@ use App\Models\BedAllotment;
 use App\Models\DeathRecord;
 use App\Models\IpdAdmission;
 use App\Models\Patient;
+use App\Models\Staff;
 use App\Modules\Case\Services\CaseService;
 use App\Modules\Dashboard\Services\DashboardService;
+use App\Support\BranchContext;
 use App\Support\PatientRecordAudit;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Facades\Auth;
@@ -20,14 +22,19 @@ class IpdAdmissionService
     public function __construct(
         private readonly SequenceGenerator $sequences,
         private readonly CaseService $cases,
+        private readonly BranchContext $branchContext,
     ) {}
 
     public function admit(array $data): IpdAdmission
     {
         return DB::transaction(function () use ($data) {
+            $branchId = $this->branchContext->id();
             $patient = Patient::query()->lockForUpdate()->findOrFail($data['patient_id']);
             if (! $patient->canReceiveClinicalServices()) {
                 throw ValidationException::withMessages(['patient_id' => 'Inactive, deceased, or deleted patients cannot be admitted.']);
+            }
+            if (! $patient->hasBranchAccess($branchId)) {
+                throw ValidationException::withMessages(['patient_id' => 'Selected patient is not accessible from the active branch.']);
             }
 
             $existingAdmission = IpdAdmission::query()
@@ -39,7 +46,11 @@ class IpdAdmissionService
                 throw ValidationException::withMessages(['patient_id' => 'Patient already has an active IPD admission.']);
             }
 
+            $doctor = Staff::query()->findOrFail($data['doctor_id']);
+            $this->assertSameBranch('doctor_id', $doctor->branch_id ?? null, $branchId);
+
             $bed = Bed::query()->lockForUpdate()->findOrFail($data['bed_id']);
+            $this->assertSameBranch('bed_id', $bed->branch_id ?? null, $branchId);
             $occupied = BedAllotment::query()
                 ->where('bed_id', $bed->id)
                 ->where('is_active', true)
@@ -50,13 +61,14 @@ class IpdAdmissionService
             }
 
             $case = $this->cases->openOrReuse($patient->id, 'ipd', isset($data['case_reference_id']) ? (int) $data['case_reference_id'] : null);
+            $this->assertSameBranch('case_reference_id', $case->branch_id ?? null, $branchId);
 
             $admission = IpdAdmission::create([
-                'branch_id' => $data['branch_id'] ?? null,
+                'branch_id' => $branchId,
                 'ipd_no' => $this->sequences->next('IPD'),
                 'patient_id' => $patient->id,
                 'case_reference_id' => $case->id,
-                'doctor_id' => $data['doctor_id'],
+                'doctor_id' => $doctor->id,
                 'admission_at' => $data['admission_at'] ?? now(),
                 'status' => IpdAdmission::STATUS_ADMITTED,
                 'admission_type' => $data['admission_type'] ?? null,
@@ -67,7 +79,7 @@ class IpdAdmissionService
             ]);
 
             BedAllotment::create([
-                'branch_id' => $data['branch_id'] ?? null,
+                'branch_id' => $branchId,
                 'ipd_admission_id' => $admission->id,
                 'bed_id' => $bed->id,
                 'patient_id' => $patient->id,
@@ -93,12 +105,15 @@ class IpdAdmissionService
         ];
 
         return DB::transaction(function () use ($admission, $data) {
+            $branchId = $this->branchContext->id();
             $admission = IpdAdmission::query()->lockForUpdate()->findOrFail($admission->id);
+            $this->assertSameBranch('admission', $admission->branch_id ?? null, $branchId);
             if ($admission->status !== IpdAdmission::STATUS_ADMITTED) {
                 throw ValidationException::withMessages(['admission' => 'Only admitted patients can be transferred.']);
             }
 
             $newBed = Bed::query()->lockForUpdate()->findOrFail($data['bed_id']);
+            $this->assertSameBranch('bed_id', $newBed->branch_id ?? null, $branchId);
             $occupied = BedAllotment::query()
                 ->where('bed_id', $newBed->id)
                 ->where('is_active', true)
@@ -144,7 +159,9 @@ class IpdAdmissionService
     public function discharge(IpdAdmission $admission, array $data): IpdAdmission
     {
         return DB::transaction(function () use ($admission, $data) {
+            $branchId = $this->branchContext->id();
             $admission = IpdAdmission::query()->lockForUpdate()->findOrFail($admission->id);
+            $this->assertSameBranch('admission', $admission->branch_id ?? null, $branchId);
             if ($admission->status !== IpdAdmission::STATUS_ADMITTED) {
                 throw ValidationException::withMessages(['admission' => 'Admission is not active.']);
             }
@@ -186,7 +203,7 @@ class IpdAdmissionService
                 if (! $patient->is_dead) {
                     $patient->update(['is_dead' => true, 'is_active' => false]);
                     DeathRecord::create([
-                        'branch_id' => $patient->branch_id,
+                        'branch_id' => $admission->branch_id ?? $patient->branch_id,
                         'certificate_no' => app(SequenceGenerator::class)->next('DEATH'),
                         'patient_id' => $patient->id,
                         'death_at' => $dischargeAt,
@@ -204,5 +221,16 @@ class IpdAdmissionService
 
             return $admission->fresh(['patient', 'doctor', 'caseReference', 'bedAllotments.bed', 'currentBedAllotment.bed']);
         });
+    }
+
+    private function assertSameBranch(string $field, $valueBranchId, ?int $branchId): void
+    {
+        if (! $branchId || $valueBranchId === null) {
+            return;
+        }
+
+        if ((int) $valueBranchId !== (int) $branchId) {
+            throw ValidationException::withMessages([$field => 'Selected record does not belong to the active branch.']);
+        }
     }
 }

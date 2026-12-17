@@ -15,3 +15,9 @@ Tracked gaps to address in planned phases (do not forget).
 - (f) Pharmacy returns post refunds but do not adjust invoice net/credit-note balance.
 - (g) Report "Excel" exports are CSV; switch to real `.xlsx` using `openspout/openspout`.
 
+
+## Phase 8.6 (2026-12-17)
+- Added branch isolation for IPD admissions/bed allotments/beds/floors/bed groups/bills/invoices/payments (scopes, policies, controller/service validation, branch-stamped records).
+- Fixed 8.5 audit issue: invalid cross-branch `case_reference_id` now returns validation errors (no 500 leak).
+- Added additive doctor-schedule branch-aware unique migration (safe try/catch); app-level cross-branch conflict guard remains.
+- Remaining: MySQL migration/runtime verification, legacy null-branch data audit/backfill, reports/dashboard branch audit, browser smoke, Phase 8.7+ modules.

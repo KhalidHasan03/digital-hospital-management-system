@@ -64,7 +64,7 @@ class AppointmentService
             if ($caseReferenceId) {
                 $case = CaseReference::query()->findOrFail($caseReferenceId);
                 if ((int) $case->patient_id !== (int) $data['patient_id']) {
-                    throw ValidationException::withMessages(['case_reference_id' => 'Case reference does not belong to the selected patient.']);
+                    throw ValidationException::withMessages(['case_reference_id' => 'Selected case is invalid for this patient.']);
                 }
                 $this->assertSameBranch('case_reference_id', $case->branch_id ?? null, $branchId);
             }

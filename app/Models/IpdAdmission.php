@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasBranchScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class IpdAdmission extends Model
 {
+    use HasBranchScope;
     use HasFactory;
 
     public const STATUS_ADMITTED = 'admitted';
@@ -40,6 +42,11 @@ class IpdAdmission extends Model
     public function caseReference(): BelongsTo
     {
         return $this->belongsTo(CaseReference::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function bedAllotments(): HasMany

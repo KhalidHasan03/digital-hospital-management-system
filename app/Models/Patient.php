@@ -56,7 +56,7 @@ class Patient extends Model
     public function hasBranchAccess(?int $branchId): bool
     {
         if (! $branchId) {
-            return false;
+            return ! Branch::query()->where('is_active', true)->exists();
         }
 
         if ((int) $this->branch_id === (int) $branchId) {

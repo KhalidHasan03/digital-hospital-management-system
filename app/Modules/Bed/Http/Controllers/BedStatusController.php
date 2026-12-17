@@ -14,6 +14,8 @@ class BedStatusController extends Controller
 
     public function index(): View
     {
+        $this->authorize('viewAny', Bed::class);
+
         $beds = Bed::query()->with(['bedGroup.floor', 'bedType'])->orderBy('name')->get();
         $allotments = BedAllotment::query()
             ->where('is_active', true)

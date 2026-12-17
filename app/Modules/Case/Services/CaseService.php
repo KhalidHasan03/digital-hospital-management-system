@@ -6,7 +6,7 @@ use App\Models\CaseReference;
 use App\Support\BranchContext;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
+use Illuminate\Validation\ValidationException;
 
 class CaseService
 {
@@ -23,10 +23,10 @@ class CaseService
             if ($caseId) {
                 $case = CaseReference::query()->lockForUpdate()->findOrFail($caseId);
                 if ($case->patient_id !== $patientId) {
-                    throw new InvalidArgumentException('Selected case does not belong to this patient.');
+                    throw ValidationException::withMessages(['case_reference_id' => 'Selected case is invalid for this patient.']);
                 }
                 if ($branchId && $case->branch_id && (int) $case->branch_id !== (int) $branchId) {
-                    throw new InvalidArgumentException('Selected case does not belong to the active branch.');
+                    throw ValidationException::withMessages(['case_reference_id' => 'Selected case is invalid for the active branch.']);
                 }
                 if ($case->closed_at) {
                     return $this->createCase($patientId, $type);
