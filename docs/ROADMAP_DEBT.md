@@ -3,7 +3,7 @@
 Tracked gaps to address in planned phases (do not forget).
 
 ## Due Phase 8
-- (b) Apply `BranchScope` (and branch-aware enforcement) to remaining transactional models/controllers/queries, with tests proving cross-branch isolation. (8.2 Appointment pilot, 8.4 Patient access, 8.5 OPD/clinical/schedules done; IPD/Billing/Pharmacy/Lab/Radiology/BloodBank/HR/Finance/etc. pending)
+- (b) Apply `BranchScope` (and branch-aware enforcement) to remaining transactional models/controllers/queries, with tests proving cross-branch isolation. (8.2 Appointment pilot, 8.4 Patient access, 8.5 OPD/clinical/schedules, 8.6 IPD/billing, 8.7 Pharmacy/Inventory done; Lab/Radiology/BloodBank/HR/Finance/etc. pending)
 
 ## Due Phase 9
 - (a) Add real parallel concurrency tests (concurrent HTTP/process requests, e.g. against `php artisan serve` or Linux CI) proving row-lock protections for: bed allotment/admission, pharmacy stock sale, blood bag issue, and other critical double-submit paths. Current coverage is sequential lock-path only (Windows/no `pcntl_fork`).
@@ -20,4 +20,12 @@ Tracked gaps to address in planned phases (do not forget).
 - Added branch isolation for IPD admissions/bed allotments/beds/floors/bed groups/bills/invoices/payments (scopes, policies, controller/service validation, branch-stamped records).
 - Fixed 8.5 audit issue: invalid cross-branch `case_reference_id` now returns validation errors (no 500 leak).
 - Added additive doctor-schedule branch-aware unique migration (safe try/catch); app-level cross-branch conflict guard remains.
-- Remaining: MySQL migration/runtime verification, legacy null-branch data audit/backfill, reports/dashboard branch audit, browser smoke, Phase 8.7+ modules.
+- Audit fixes: dashboard/report manual aggregates filter by active branch; activity feed fails closed; policies/services reject legacy null-branch records; appointment/OPD/IPD doctor lists exclude null-branch doctors when active branches exist.
+- Remaining: MySQL migration/runtime verification, legacy null-branch data audit/backfill, browser smoke.
+
+## Phase 8.7 (2026-12-17)
+- Pharmacy catalogs (`Medicine`, categories, companies, suppliers) remain global; branch-owned stock/batches/purchases/sales/returns are scoped via `HasBranchScope` (`MedicineBatch`, `MedicinePurchase`, `PharmacySale`, `PharmacySaleReturn`).
+- Added strict branch policies for purchases/sales (registered in `AppServiceProvider`); return endpoints reuse sale update policy; routes remain permission-gated.
+- Services trust `BranchContext` only (ignore frontend `branch_id`), stamp purchase/sale/return/invoice/bill/batch branches, validate patient branch access, same-branch doctors/cases/prescriptions/batches, and keep stock updates inside locked transactions with cumulative per-batch quantity checks.
+- Added branch-aware unique migration for `medicine_batches (branch_id, medicine_id, batch_no)` replacing the global `(medicine_id, batch_no)` constraint.
+- Remaining: MySQL migration/runtime verification, legacy null-branch pharmacy data audit/backfill, parallel concurrency tests (Phase 9), full browser smoke.

@@ -2,12 +2,14 @@
 
 namespace App\Modules\Pharmacy\Services;
 
+use App\Models\Invoice;
 use App\Models\MedicineBatch;
 use App\Models\PharmacySale;
 use App\Models\PharmacySaleReturn;
 use App\Models\PharmacySaleReturnItem;
 use App\Modules\Billing\Services\BillCalculator;
 use App\Modules\Billing\Services\PaymentService;
+use App\Support\BranchContext;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +21,7 @@ class PharmacySaleReturnService
         private readonly SequenceGenerator $sequences,
         private readonly BillCalculator $calculator,
         private readonly PaymentService $payments,
+        private readonly BranchContext $branchContext,
     ) {}
 
     public function create(PharmacySale $sale, array $data): PharmacySaleReturn
@@ -27,15 +30,33 @@ class PharmacySaleReturnService
         if ($items->isEmpty()) {
             throw ValidationException::withMessages(['items' => 'At least one return item is required.']);
         }
+        $branchId = $this->branchContext->id();
+        if (! $branchId && $this->branchContext->hasAnyActiveBranches()) {
+            throw ValidationException::withMessages(['branch' => 'Active branch context is required.']);
+        }
 
-        return DB::transaction(function () use ($sale, $items, $data) {
-            $sale = PharmacySale::query()->with(['items', 'invoice'])->lockForUpdate()->findOrFail($sale->id);
-            if (! $sale->invoice_id || ! $sale->invoice) {
+        return DB::transaction(function () use ($sale, $items, $data, $branchId) {
+            $sale = PharmacySale::query()->withoutBranchScope()->with(['items'])->lockForUpdate()->findOrFail($sale->id);
+            if ($branchId && ($sale->branch_id === null || (int) $sale->branch_id !== (int) $branchId)) {
+                throw ValidationException::withMessages(['sale' => 'Selected sale does not belong to the active branch.']);
+            }
+
+            $invoice = null;
+            if ($sale->invoice_id) {
+                $invoice = Invoice::query()->withoutBranchScope()->lockForUpdate()->find($sale->invoice_id);
+            }
+            if (! $invoice) {
                 throw ValidationException::withMessages(['sale' => 'Sale has no invoice to refund.']);
+            }
+            if ($branchId && ($invoice->branch_id === null || (int) $invoice->branch_id !== (int) $branchId)) {
+                throw ValidationException::withMessages(['sale' => 'Sale invoice does not belong to the active branch.']);
+            }
+            if ($sale->branch_id !== null && $invoice->branch_id !== null && (int) $invoice->branch_id !== (int) $sale->branch_id) {
+                throw ValidationException::withMessages(['sale' => 'Sale invoice does not match the sale branch.']);
             }
 
             $return = PharmacySaleReturn::create([
-                'branch_id' => $sale->branch_id,
+                'branch_id' => $branchId ?? $sale->branch_id,
                 'return_no' => $this->sequences->next('PHR'),
                 'pharmacy_sale_id' => $sale->id,
                 'patient_id' => $sale->patient_id,
@@ -52,6 +73,7 @@ class PharmacySaleReturnService
             $taxAmount = '0.00';
             $net = '0.00';
             $saleDiscountPercent = $this->calculator->toMoney((string) ($sale->discount_percent ?? '0'));
+            $expectedBranchId = $branchId ?? ($sale->branch_id !== null ? (int) $sale->branch_id : null);
 
             foreach ($items as $row) {
                 $saleItem = $sale->items->firstWhere('id', (int) $row['pharmacy_sale_item_id']);
@@ -70,6 +92,11 @@ class PharmacySaleReturnService
                 }
                 if (bccomp($qty, $remaining, 2) === 1) {
                     throw ValidationException::withMessages(['items' => 'Cannot return more than sold quantity for an item.']);
+                }
+
+                $batch = MedicineBatch::query()->withoutBranchScope()->lockForUpdate()->findOrFail($saleItem->medicine_batch_id);
+                if ($expectedBranchId !== null && ($batch->branch_id === null || (int) $batch->branch_id !== $expectedBranchId)) {
+                    throw ValidationException::withMessages(['items' => 'Sale item batch does not belong to the active branch.']);
                 }
 
                 $unit = $this->calculator->toMoney((string) $saleItem->unit_price);
@@ -98,7 +125,6 @@ class PharmacySaleReturnService
                     'amount' => $lineNet,
                 ]);
 
-                $batch = MedicineBatch::query()->lockForUpdate()->findOrFail($saleItem->medicine_batch_id);
                 $newSold = bcsub((string) $batch->sold_qty, $qty, 2);
                 if (bccomp($newSold, '0.00', 2) === -1) {
                     $newSold = '0.00';
@@ -109,7 +135,6 @@ class PharmacySaleReturnService
             $return->update(['subtotal' => $subtotal, 'tax_amount' => $taxAmount, 'net_amount' => $net]);
 
             $payment = null;
-            $invoice = $sale->invoice()->lockForUpdate()->first();
             $paid = $this->calculator->toMoney((string) $invoice->paid_amount);
             $refunded = $this->calculator->toMoney((string) $invoice->refund_amount);
             $refundable = $this->calculator->sub($paid, $refunded);

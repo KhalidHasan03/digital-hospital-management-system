@@ -27,7 +27,7 @@ class AppointmentService
     public function create(array $data): Appointment
     {
         return DB::transaction(function () use ($data) {
-            $branchId = $this->branchContext->id() ?? ($data['branch_id'] ?? null);
+            $branchId = $this->branchContext->id();
 
             $patient = Patient::query()->findOrFail($data['patient_id']);
             if (! $patient->canReceiveClinicalServices()) {
@@ -144,11 +144,11 @@ class AppointmentService
 
     private function assertSameBranch(string $field, $recordBranchId, $contextBranchId): void
     {
-        if (! $contextBranchId || ! $recordBranchId) {
+        if (! $contextBranchId || ! $this->branchContext->hasAnyActiveBranches()) {
             return;
         }
 
-        if ((int) $recordBranchId !== (int) $contextBranchId) {
+        if ($recordBranchId === null || (int) $recordBranchId !== (int) $contextBranchId) {
             throw ValidationException::withMessages([$field => 'Selected record does not belong to the active branch.']);
         }
     }

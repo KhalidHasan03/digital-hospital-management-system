@@ -12,33 +12,49 @@ class IpdAdmissionPolicy
 
     public function viewAny(User $user): bool
     {
-        return $user->can('ipd.view');
+        return $user->can('ipd.view') && $this->hasBranchAccess();
     }
 
     public function view(User $user, IpdAdmission $admission): bool
     {
-        return $user->can('ipd.view') && $this->inBranch($admission);
+        return $user->can('ipd.view') && $this->sameBranch($admission);
     }
 
     public function create(User $user): bool
     {
-        return $user->can('ipd.add');
+        return $user->can('ipd.add') && $this->hasBranchAccess();
     }
 
     public function update(User $user, IpdAdmission $admission): bool
     {
-        return $user->can('ipd.edit') && $this->inBranch($admission);
+        return $user->can('ipd.edit') && $this->sameBranch($admission);
     }
 
     public function delete(User $user, IpdAdmission $admission): bool
     {
-        return $user->can('ipd.delete') && $this->inBranch($admission);
+        return $user->can('ipd.delete') && $this->sameBranch($admission);
     }
 
-    private function inBranch(IpdAdmission $admission): bool
+    private function hasBranchAccess(): bool
     {
-        $branchId = $this->branchContext->id();
+        if (! $this->branchContext->hasAnyActiveBranches()) {
+            return true;
+        }
 
-        return ! $branchId || ! $admission->branch_id || (int) $admission->branch_id === (int) $branchId;
+        return $this->branchContext->hasContext();
+    }
+
+    private function sameBranch(IpdAdmission $admission): bool
+    {
+        if (! $this->branchContext->hasAnyActiveBranches()) {
+            return true;
+        }
+
+        $branchId = $this->branchContext->id();
+        if (! $branchId) {
+            return false;
+        }
+
+        return (int) $admission->branch_id === (int) $branchId;
     }
 }

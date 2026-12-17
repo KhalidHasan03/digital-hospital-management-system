@@ -4,17 +4,22 @@ namespace App\Modules\Pharmacy\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Medicine;
+use App\Models\MedicineBatch;
 use App\Models\MedicineCategory;
 use App\Models\MedicineCompany;
 use App\Modules\Pharmacy\Http\Requests\StoreMedicineBatchRequest;
 use App\Modules\Pharmacy\Http\Requests\StoreMedicineRequest;
 use App\Modules\Pharmacy\Http\Requests\UpdateMedicineRequest;
+use App\Support\BranchContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class MedicineController extends Controller
 {
+    public function __construct(private readonly BranchContext $branchContext) {}
+
     public function index(Request $request): View
     {
         $q = Medicine::query()->with(['category', 'company'])->withSum('batches as stock_on_hand', 'stock_qty')->withSum('batches as sold_on_hand', 'sold_qty')->latest();
@@ -71,9 +76,30 @@ class MedicineController extends Controller
 
     public function storeBatch(StoreMedicineBatchRequest $request, Medicine $medicine): RedirectResponse
     {
+        $branchId = $this->branchContext->id();
+        if (! $branchId && $this->branchContext->hasAnyActiveBranches()) {
+            abort(403);
+        }
+
         $data = $request->validated();
         $data['is_active'] = $request->boolean('is_active');
+        $data['branch_id'] = $branchId;
         $data['sold_qty'] = 0;
+
+        $duplicateQuery = MedicineBatch::query()->withoutBranchScope()
+            ->where('medicine_id', $medicine->id)
+            ->where('batch_no', $data['batch_no']);
+        if ($branchId) {
+            $duplicateQuery->where('branch_id', $branchId);
+        } elseif ($this->branchContext->hasAnyActiveBranches()) {
+            abort(403);
+        }
+        if ($duplicateQuery->exists()) {
+            throw ValidationException::withMessages([
+                'batch_no' => 'Batch number already exists for this medicine in the active branch.',
+            ]);
+        }
+
         $medicine->batches()->create($data);
 
         return redirect()->route('pharmacy.medicines.show', $medicine)->with('status', 'Batch added.');

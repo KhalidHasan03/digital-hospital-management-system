@@ -12,33 +12,49 @@ class BedPolicy
 
     public function viewAny(User $user): bool
     {
-        return $user->can('beds.view');
+        return $user->can('beds.view') && $this->hasBranchAccess();
     }
 
     public function view(User $user, Bed $bed): bool
     {
-        return $user->can('beds.view') && $this->inBranch($bed);
+        return $user->can('beds.view') && $this->sameBranch($bed);
     }
 
     public function create(User $user): bool
     {
-        return $user->can('beds.edit');
+        return $user->can('beds.edit') && $this->hasBranchAccess();
     }
 
     public function update(User $user, Bed $bed): bool
     {
-        return $user->can('beds.edit') && $this->inBranch($bed);
+        return $user->can('beds.edit') && $this->sameBranch($bed);
     }
 
     public function delete(User $user, Bed $bed): bool
     {
-        return $user->can('beds.edit') && $this->inBranch($bed);
+        return $user->can('beds.edit') && $this->sameBranch($bed);
     }
 
-    private function inBranch(Bed $bed): bool
+    private function hasBranchAccess(): bool
     {
-        $branchId = $this->branchContext->id();
+        if (! $this->branchContext->hasAnyActiveBranches()) {
+            return true;
+        }
 
-        return ! $branchId || ! $bed->branch_id || (int) $bed->branch_id === (int) $branchId;
+        return $this->branchContext->hasContext();
+    }
+
+    private function sameBranch(Bed $bed): bool
+    {
+        if (! $this->branchContext->hasAnyActiveBranches()) {
+            return true;
+        }
+
+        $branchId = $this->branchContext->id();
+        if (! $branchId) {
+            return false;
+        }
+
+        return (int) $bed->branch_id === (int) $branchId;
     }
 }

@@ -225,11 +225,11 @@ class IpdAdmissionService
 
     private function assertSameBranch(string $field, $valueBranchId, ?int $branchId): void
     {
-        if (! $branchId || $valueBranchId === null) {
+        if (! $branchId || ! $this->branchContext->hasAnyActiveBranches()) {
             return;
         }
 
-        if ((int) $valueBranchId !== (int) $branchId) {
+        if ($valueBranchId === null || (int) $valueBranchId !== (int) $branchId) {
             throw ValidationException::withMessages([$field => 'Selected record does not belong to the active branch.']);
         }
     }

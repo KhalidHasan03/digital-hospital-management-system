@@ -111,10 +111,12 @@ class IpdAdmissionController extends Controller
     {
         $query = Staff::query()->where('is_doctor', true)->where('is_active', true);
         $branchId = $this->branchContext->id();
-        if ($branchId) {
-            $query->where(function ($q) use ($branchId) {
-                $q->where('branch_id', $branchId)->orWhereNull('branch_id');
-            });
+        if ($this->branchContext->hasAnyActiveBranches()) {
+            if ($branchId) {
+                $query->where('branch_id', $branchId);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
         }
 
         return $query;

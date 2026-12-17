@@ -7,6 +7,7 @@ use App\Models\MedicineBatch;
 use App\Models\MedicinePurchase;
 use App\Models\MedicinePurchaseItem;
 use App\Models\Supplier;
+use App\Support\BranchContext;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,10 @@ use Illuminate\Validation\ValidationException;
 
 class MedicinePurchaseService
 {
-    public function __construct(private readonly SequenceGenerator $sequences) {}
+    public function __construct(
+        private readonly SequenceGenerator $sequences,
+        private readonly BranchContext $branchContext,
+    ) {}
 
     public function create(array $data): MedicinePurchase
     {
@@ -22,15 +26,19 @@ class MedicinePurchaseService
         if ($items->isEmpty()) {
             throw ValidationException::withMessages(['items' => 'At least one purchase item is required.']);
         }
+        $branchId = $this->branchContext->id();
+        if (! $branchId && $this->branchContext->hasAnyActiveBranches()) {
+            throw ValidationException::withMessages(['branch' => 'Active branch context is required.']);
+        }
 
-        return DB::transaction(function () use ($data, $items) {
+        return DB::transaction(function () use ($data, $items, $branchId) {
             $supplier = Supplier::query()->findOrFail($data['supplier_id']);
             if (! $supplier->is_active) {
                 throw ValidationException::withMessages(['supplier_id' => 'Supplier is inactive.']);
             }
 
             $purchase = MedicinePurchase::create([
-                'branch_id' => $data['branch_id'] ?? null,
+                'branch_id' => $branchId,
                 'purchase_no' => $this->sequences->next('PUR'),
                 'supplier_id' => $supplier->id,
                 'purchase_date' => $data['purchase_date'],
@@ -43,6 +51,9 @@ class MedicinePurchaseService
             $total = '0.00';
             foreach ($items as $row) {
                 $medicine = Medicine::query()->lockForUpdate()->findOrFail($row['medicine_id']);
+                if (! $medicine->is_active) {
+                    throw ValidationException::withMessages(['items' => 'Selected medicine is inactive.']);
+                }
                 $qty = number_format((float) $row['quantity'], 2, '.', '');
                 if (bccomp($qty, '0.00', 2) <= 0) {
                     throw ValidationException::withMessages(['items' => 'Quantity must be greater than zero.']);
@@ -53,11 +64,13 @@ class MedicinePurchaseService
                 $batchNo = trim((string) $row['batch_no']);
                 $expiry = $row['expiry_date'] ?? null;
 
-                $batch = MedicineBatch::query()
+                $batchQuery = MedicineBatch::query()
                     ->where('medicine_id', $medicine->id)
-                    ->where('batch_no', $batchNo)
-                    ->lockForUpdate()
-                    ->first();
+                    ->where('batch_no', $batchNo);
+                if ($branchId) {
+                    $batchQuery->where('branch_id', $branchId);
+                }
+                $batch = $batchQuery->lockForUpdate()->first();
 
                 if ($batch) {
                     $batch->update([
@@ -70,7 +83,7 @@ class MedicinePurchaseService
                     ]);
                 } else {
                     $batch = MedicineBatch::create([
-                        'branch_id' => $data['branch_id'] ?? null,
+                        'branch_id' => $branchId,
                         'medicine_id' => $medicine->id,
                         'batch_no' => $batchNo,
                         'expiry_date' => $expiry ?: null,

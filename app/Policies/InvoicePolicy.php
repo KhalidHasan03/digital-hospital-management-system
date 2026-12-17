@@ -12,33 +12,49 @@ class InvoicePolicy
 
     public function viewAny(User $user): bool
     {
-        return $user->can('billing.view');
+        return $user->can('billing.view') && $this->hasBranchAccess();
     }
 
     public function view(User $user, Invoice $invoice): bool
     {
-        return $user->can('billing.view') && $this->inBranch($invoice);
+        return $user->can('billing.view') && $this->sameBranch($invoice);
     }
 
     public function create(User $user): bool
     {
-        return $user->can('billing.add');
+        return $user->can('billing.add') && $this->hasBranchAccess();
     }
 
     public function update(User $user, Invoice $invoice): bool
     {
-        return $user->can('billing.add') && $this->inBranch($invoice);
+        return $user->can('billing.add') && $this->sameBranch($invoice);
     }
 
     public function delete(User $user, Invoice $invoice): bool
     {
-        return $user->can('billing.delete') && $this->inBranch($invoice);
+        return $user->can('billing.delete') && $this->sameBranch($invoice);
     }
 
-    private function inBranch(Invoice $invoice): bool
+    private function hasBranchAccess(): bool
     {
-        $branchId = $this->branchContext->id();
+        if (! $this->branchContext->hasAnyActiveBranches()) {
+            return true;
+        }
 
-        return ! $branchId || ! $invoice->branch_id || (int) $invoice->branch_id === (int) $branchId;
+        return $this->branchContext->hasContext();
+    }
+
+    private function sameBranch(Invoice $invoice): bool
+    {
+        if (! $this->branchContext->hasAnyActiveBranches()) {
+            return true;
+        }
+
+        $branchId = $this->branchContext->id();
+        if (! $branchId) {
+            return false;
+        }
+
+        return (int) $invoice->branch_id === (int) $branchId;
     }
 }

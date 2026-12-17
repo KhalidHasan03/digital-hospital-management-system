@@ -8,6 +8,7 @@ use App\Models\BedAllotment;
 use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Support\BranchContext;
 use Illuminate\Support\Facades\Cache;
 use Spatie\Activitylog\Models\Activity;
 
@@ -17,12 +18,25 @@ class DashboardService
 
     public static function cacheKeys(): array
     {
-        return [
+        $keys = [
             'dashboard.summary',
             'dashboard.occupancy',
             'dashboard.income_by_module.all.all',
             'dashboard.monthly_income_expense.12',
         ];
+
+        $branchId = app()->bound(BranchContext::class) ? app(BranchContext::class)->id() : null;
+        if ($branchId) {
+            $suffix = '.branch.'.$branchId;
+            $keys = array_merge($keys, [
+                'dashboard.summary'.$suffix,
+                'dashboard.occupancy'.$suffix,
+                'dashboard.income_by_module.all.all'.$suffix,
+                'dashboard.monthly_income_expense.12'.$suffix,
+            ]);
+        }
+
+        return $keys;
     }
 
     public static function flush(): void
@@ -33,9 +47,16 @@ class DashboardService
         // also flush dated report caches by bumping a version? simple: forget known patterns not possible; keep short TTL.
     }
 
+    private function branchCacheSuffix(): string
+    {
+        $id = app(BranchContext::class)->id();
+
+        return $id ? '.branch.'.$id : '';
+    }
+
     public function occupancy(): array
     {
-        return Cache::remember('dashboard.occupancy', self::CACHE_TTL_SECONDS, function () {
+        return Cache::remember('dashboard.occupancy'.$this->branchCacheSuffix(), self::CACHE_TTL_SECONDS, function () {
             $total = Bed::query()->where('is_active', true)->count();
             $occupiedBedIds = BedAllotment::query()
                 ->where('is_active', true)
@@ -56,7 +77,7 @@ class DashboardService
 
     public function summary(): array
     {
-        return Cache::remember('dashboard.summary', self::CACHE_TTL_SECONDS, function () {
+        return Cache::remember('dashboard.summary'.$this->branchCacheSuffix(), self::CACHE_TTL_SECONDS, function () {
             $monthStart = now()->startOfMonth()->toDateString();
             $monthEnd = now()->endOfMonth()->toDateString();
             $today = now()->toDateString();
@@ -105,13 +126,19 @@ class DashboardService
 
     public function incomeByModule(?string $from = null, ?string $to = null): array
     {
-        $key = 'dashboard.income_by_module.'.($from ?? 'all').'.'.($to ?? 'all');
+        $key = 'dashboard.income_by_module.'.($from ?? 'all').'.'.($to ?? 'all').$this->branchCacheSuffix();
+        $branchId = app(BranchContext::class)->id();
 
-        return Cache::remember($key, self::CACHE_TTL_SECONDS, function () use ($from, $to) {
+        return Cache::remember($key, self::CACHE_TTL_SECONDS, function () use ($from, $to, $branchId) {
             $q = Payment::query()
                 ->join('invoices', 'invoices.id', '=', 'payments.invoice_id')
                 ->join('bills', 'bills.id', '=', 'invoices.bill_id')
                 ->where('payments.type', 'payment');
+            if ($branchId) {
+                $q->where('payments.branch_id', $branchId)
+                    ->where('invoices.branch_id', $branchId)
+                    ->where('bills.branch_id', $branchId);
+            }
             if ($from) {
                 $q->whereDate('payments.paid_at', '>=', $from);
             }
@@ -151,15 +178,22 @@ class DashboardService
 
     public function monthlyIncomeExpense(int $months = 12): array
     {
-        return Cache::remember('dashboard.monthly_income_expense.'.$months, self::CACHE_TTL_SECONDS, function () use ($months) {
+        return Cache::remember('dashboard.monthly_income_expense.'.$months.$this->branchCacheSuffix(), self::CACHE_TTL_SECONDS, function () use ($months) {
+            $branchId = app(BranchContext::class)->id();
             $start = now()->startOfMonth()->subMonths($months - 1);
             $rows = [];
             for ($i = 0; $i < $months; $i++) {
                 $month = $start->copy()->addMonths($i);
                 $from = $month->copy()->startOfMonth()->toDateString();
                 $to = $month->copy()->endOfMonth()->toDateString();
-                $income = $this->money((string) (Payment::query()->where('type', 'payment')->whereDate('paid_at', '>=', $from)->whereDate('paid_at', '<=', $to)->sum('amount') ?? '0'));
-                $expense = $this->money((string) (Expense::query()->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)->sum('amount') ?? '0'));
+                $incomeQuery = Payment::query()->where('type', 'payment')->whereDate('paid_at', '>=', $from)->whereDate('paid_at', '<=', $to);
+                $expenseQuery = Expense::query()->whereDate('date', '>=', $from)->whereDate('date', '<=', $to);
+                if ($branchId) {
+                    $incomeQuery->where('payments.branch_id', $branchId);
+                    $expenseQuery->where('expenses.branch_id', $branchId);
+                }
+                $income = $this->money((string) ($incomeQuery->sum('amount') ?? '0'));
+                $expense = $this->money((string) ($expenseQuery->sum('amount') ?? '0'));
                 $rows[] = [
                     'month' => $month->format('M Y'),
                     'income' => $income,
@@ -174,17 +208,39 @@ class DashboardService
 
     public function recentActivity(int $limit = 10): array
     {
-        return Activity::query()
-            ->latest()
-            ->limit($limit)
-            ->get()
+        $context = app(BranchContext::class);
+        $branchId = $context->hasAnyActiveBranches() ? $context->id() : null;
+
+        $query = Activity::query()->with(['subject', 'causer'])->latest();
+        if ($branchId) {
+            $query->limit(max($limit * 5, 50));
+        } else {
+            $query->limit($limit);
+        }
+
+        return $query->get()
+            ->filter(function (Activity $activity) use ($branchId) {
+                if (! $branchId) {
+                    return true;
+                }
+
+                $subject = $activity->subject;
+                if (! $subject) {
+                    return false;
+                }
+
+                $subjectBranchId = $subject->getAttribute('branch_id');
+
+                return $subjectBranchId !== null && (int) $subjectBranchId === (int) $branchId;
+            })
+            ->take($limit)
             ->map(fn ($a) => [
                 'description' => $a->description,
                 'subject_type' => class_basename((string) $a->subject_type),
                 'subject_id' => $a->subject_id,
                 'causer' => $a->causer?->name,
                 'created_at' => optional($a->created_at)->format('Y-m-d H:i'),
-            ])->all();
+            ])->values()->all();
     }
 
     private function money(string $value): string

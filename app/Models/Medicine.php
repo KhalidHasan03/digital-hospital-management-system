@@ -11,7 +11,7 @@ class Medicine extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['branch_id', 'medicine_category_id', 'medicine_company_id', 'name', 'generic_name', 'unit', 'selling_price', 'tax_percent', 'min_stock_level', 'reorder_level', 'is_active'];
+    protected $fillable = ['medicine_category_id', 'medicine_company_id', 'name', 'generic_name', 'unit', 'selling_price', 'tax_percent', 'min_stock_level', 'reorder_level', 'is_active'];
 
     protected function casts(): array
     {

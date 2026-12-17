@@ -8,18 +8,27 @@ use App\Models\IpdAdmission;
 use App\Models\MedicineBatch;
 use App\Models\OpdVisit;
 use App\Models\Payment;
+use App\Support\BranchContext;
 use Illuminate\Support\Collection;
 
 class ReportService
 {
     public function incomeByModule(string $from, string $to): Collection
     {
-        return Payment::query()
+        $branchId = app(BranchContext::class)->id();
+        $q = Payment::query()
             ->join('invoices', 'invoices.id', '=', 'payments.invoice_id')
             ->join('bills', 'bills.id', '=', 'invoices.bill_id')
             ->where('payments.type', 'payment')
             ->whereDate('payments.paid_at', '>=', $from)
-            ->whereDate('payments.paid_at', '<=', $to)
+            ->whereDate('payments.paid_at', '<=', $to);
+        if ($branchId) {
+            $q->where('payments.branch_id', $branchId)
+                ->where('invoices.branch_id', $branchId)
+                ->where('bills.branch_id', $branchId);
+        }
+
+        return $q
             ->selectRaw("COALESCE(bills.visit_type,'other') as module, COALESCE(SUM(payments.amount),0) as total, COUNT(*) as payments_count")
             ->groupBy('module')
             ->orderBy('module')
@@ -65,10 +74,16 @@ class ReportService
 
     public function dailyCollectionByCashier(string $from, string $to): Collection
     {
-        return Payment::query()
+        $branchId = app(BranchContext::class)->id();
+        $q = Payment::query()
             ->leftJoin('users', 'users.id', '=', 'payments.received_by')
             ->whereDate('payments.paid_at', '>=', $from)
-            ->whereDate('payments.paid_at', '<=', $to)
+            ->whereDate('payments.paid_at', '<=', $to);
+        if ($branchId) {
+            $q->where('payments.branch_id', $branchId);
+        }
+
+        return $q
             ->selectRaw("DATE(payments.paid_at) as day, COALESCE(users.name,'Unknown') as cashier, payments.type, COALESCE(SUM(payments.amount),0) as total, COUNT(*) as count")
             ->groupBy('day', 'cashier', 'payments.type')
             ->orderBy('day')
@@ -88,19 +103,27 @@ class ReportService
 
     public function appointmentOpdByDoctor(string $from, string $to): Collection
     {
-        $appointments = Appointment::query()
+        $branchId = app(BranchContext::class)->id();
+        $appointmentsQ = Appointment::query()
             ->leftJoin('staff', 'staff.id', '=', 'appointments.doctor_id')
             ->whereDate('appointments.appointment_date', '>=', $from)
-            ->whereDate('appointments.appointment_date', '<=', $to)
+            ->whereDate('appointments.appointment_date', '<=', $to);
+        $opdQ = OpdVisit::query()
+            ->leftJoin('staff', 'staff.id', '=', 'opd_visits.doctor_id')
+            ->whereDate('opd_visits.visit_at', '>=', $from)
+            ->whereDate('opd_visits.visit_at', '<=', $to);
+        if ($branchId) {
+            $appointmentsQ->where('appointments.branch_id', $branchId);
+            $opdQ->where('opd_visits.branch_id', $branchId);
+        }
+
+        $appointments = $appointmentsQ
             ->selectRaw("COALESCE(staff.name,'Unassigned') as doctor, COUNT(*) as appointments")
             ->groupBy('doctor')
             ->get()
             ->keyBy('doctor');
 
-        $opd = OpdVisit::query()
-            ->leftJoin('staff', 'staff.id', '=', 'opd_visits.doctor_id')
-            ->whereDate('opd_visits.visit_at', '>=', $from)
-            ->whereDate('opd_visits.visit_at', '<=', $to)
+        $opd = $opdQ
             ->selectRaw("COALESCE(staff.name,'Unassigned') as doctor, COUNT(*) as opd_visits")
             ->groupBy('doctor')
             ->get()

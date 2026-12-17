@@ -11,16 +11,23 @@ use App\Models\Staff;
 use App\Modules\Case\Services\CaseService;
 use App\Modules\Pharmacy\Http\Requests\StorePharmacySaleRequest;
 use App\Modules\Pharmacy\Services\PharmacySaleService;
+use App\Support\BranchContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PharmacySaleController extends Controller
 {
-    public function __construct(private readonly PharmacySaleService $sales, private readonly CaseService $cases) {}
+    public function __construct(
+        private readonly PharmacySaleService $sales,
+        private readonly CaseService $cases,
+        private readonly BranchContext $branchContext,
+    ) {}
 
     public function index(Request $request): View
     {
+        $this->authorize('viewAny', PharmacySale::class);
+
         $q = PharmacySale::query()->with(['patient', 'doctor', 'invoice'])->latest();
         if ($search = $request->string('q')->toString()) {
             $q->where(function ($qq) use ($search) {
@@ -35,18 +42,49 @@ class PharmacySaleController extends Controller
 
     public function create(Request $request): View
     {
-        $patients = Patient::query()->where('is_active', true)->where('is_dead', false)->orderBy('name')->limit(200)->get();
-        $doctors = Staff::query()->where('is_doctor', true)->where('is_active', true)->orderBy('name')->get();
-        $batches = MedicineBatch::query()->with('medicine')
+        $this->authorize('create', PharmacySale::class);
+
+        $branchId = $this->branchContext->id();
+        $patientQuery = Patient::query()->where('is_active', true)->where('is_dead', false);
+        if ($branchId) {
+            $patientQuery->accessibleFromBranch($branchId);
+        } elseif ($this->branchContext->hasAnyActiveBranches()) {
+            $patientQuery->whereRaw('1 = 0');
+        }
+        $patients = $patientQuery->orderBy('name')->limit(200)->get();
+
+        $doctorQuery = Staff::query()->where('is_doctor', true)->where('is_active', true);
+        if ($this->branchContext->hasAnyActiveBranches()) {
+            if ($branchId) {
+                $doctorQuery->where('branch_id', $branchId);
+            } else {
+                $doctorQuery->whereRaw('1 = 0');
+            }
+        }
+        $doctors = $doctorQuery->orderBy('name')->get();
+
+        $batchQuery = MedicineBatch::query()->with('medicine')
             ->where('is_active', true)
-            ->whereHas('medicine', fn ($q) => $q->where('is_active', true))
-            ->orderBy('medicine_id')
+            ->whereHas('medicine', fn ($q) => $q->where('is_active', true));
+        if ($branchId) {
+            $batchQuery->where('branch_id', $branchId);
+        } elseif ($this->branchContext->hasAnyActiveBranches()) {
+            $batchQuery->whereRaw('1 = 0');
+        }
+        $batches = $batchQuery->orderBy('medicine_id')
             ->get()
             ->filter(fn ($b) => bccomp((string) $b->stock_qty, (string) $b->sold_qty, 2) === 1);
+
         $selectedPatient = $request->integer('patient_id');
         $openCases = $selectedPatient ? $this->cases->openCasesForPatient($selectedPatient) : collect();
+        $prescriptionQuery = Prescription::query()->with(['items', 'doctor'])->where('patient_id', $selectedPatient);
+        if ($branchId) {
+            $prescriptionQuery->where('branch_id', $branchId);
+        } elseif ($this->branchContext->hasAnyActiveBranches()) {
+            $prescriptionQuery->whereRaw('1 = 0');
+        }
         $prescriptions = $selectedPatient
-            ? Prescription::query()->with(['items', 'doctor'])->where('patient_id', $selectedPatient)->latest()->limit(20)->get()
+            ? $prescriptionQuery->latest()->limit(20)->get()
             : collect();
         $selectedPrescription = $request->integer('prescription_id');
 
@@ -55,6 +93,8 @@ class PharmacySaleController extends Controller
 
     public function store(StorePharmacySaleRequest $request): RedirectResponse
     {
+        $this->authorize('create', PharmacySale::class);
+
         $sale = $this->sales->create($request->validated());
 
         return redirect()->route('pharmacy.sales.show', $sale)->with('status', 'Pharmacy sale created.');
@@ -62,6 +102,8 @@ class PharmacySaleController extends Controller
 
     public function show(PharmacySale $sale): View
     {
+        $this->authorize('view', $sale);
+
         $sale->load(['patient', 'doctor', 'caseReference', 'prescription', 'invoice', 'items.medicine', 'items.batch', 'returns.items.medicine', 'returns.payment']);
 
         return view('pharmacy.sales.show', compact('sale'));

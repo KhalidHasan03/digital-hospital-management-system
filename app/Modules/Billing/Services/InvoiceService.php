@@ -41,7 +41,7 @@ class InvoiceService
                 if ((int) $case->patient_id !== (int) $patient->id) {
                     throw ValidationException::withMessages(['case_reference_id' => 'Selected case is invalid for this patient.']);
                 }
-                if ($branchId && $case->branch_id && (int) $case->branch_id !== (int) $branchId) {
+                if ($branchId && ($case->branch_id === null || (int) $case->branch_id !== (int) $branchId)) {
                     throw ValidationException::withMessages(['case_reference_id' => 'Selected case is invalid for the active branch.']);
                 }
             }

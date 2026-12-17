@@ -9,7 +9,7 @@ class Supplier extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['branch_id', 'name', 'contact_person', 'phone', 'email', 'address', 'is_active'];
+    protected $fillable = ['name', 'contact_person', 'phone', 'email', 'address', 'is_active'];
 
     protected function casts(): array
     {

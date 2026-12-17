@@ -15,6 +15,8 @@ class PharmacySaleReturnController extends Controller
 
     public function create(PharmacySale $sale): View
     {
+        $this->authorize('update', $sale);
+
         $sale->load(['patient', 'items.medicine', 'items.batch', 'returns.items']);
         $returned = [];
         foreach ($sale->returns as $ret) {
@@ -28,6 +30,8 @@ class PharmacySaleReturnController extends Controller
 
     public function store(StorePharmacySaleReturnRequest $request, PharmacySale $sale): RedirectResponse
     {
+        $this->authorize('update', $sale);
+
         $return = $this->service->create($sale, $request->validated());
 
         return redirect()->route('pharmacy.sales.show', $sale)->with('status', 'Return recorded. Refund: '.$return->net_amount);

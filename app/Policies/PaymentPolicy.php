@@ -12,28 +12,44 @@ class PaymentPolicy
 
     public function viewAny(User $user): bool
     {
-        return $user->can('billing.view');
+        return $user->can('billing.view') && $this->hasBranchAccess();
     }
 
     public function view(User $user, Payment $payment): bool
     {
-        return $user->can('billing.view') && $this->inBranch($payment);
+        return $user->can('billing.view') && $this->sameBranch($payment);
     }
 
     public function create(User $user): bool
     {
-        return $user->can('billing.add');
+        return $user->can('billing.add') && $this->hasBranchAccess();
     }
 
     public function update(User $user, Payment $payment): bool
     {
-        return $user->can('billing.add') && $this->inBranch($payment);
+        return $user->can('billing.add') && $this->sameBranch($payment);
     }
 
-    private function inBranch(Payment $payment): bool
+    private function hasBranchAccess(): bool
     {
-        $branchId = $this->branchContext->id();
+        if (! $this->branchContext->hasAnyActiveBranches()) {
+            return true;
+        }
 
-        return ! $branchId || ! $payment->branch_id || (int) $payment->branch_id === (int) $branchId;
+        return $this->branchContext->hasContext();
+    }
+
+    private function sameBranch(Payment $payment): bool
+    {
+        if (! $this->branchContext->hasAnyActiveBranches()) {
+            return true;
+        }
+
+        $branchId = $this->branchContext->id();
+        if (! $branchId) {
+            return false;
+        }
+
+        return (int) $payment->branch_id === (int) $branchId;
     }
 }

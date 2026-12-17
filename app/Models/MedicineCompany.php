@@ -9,7 +9,7 @@ class MedicineCompany extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['branch_id', 'name', 'is_active'];
+    protected $fillable = ['name', 'is_active'];
 
     protected function casts(): array
     {

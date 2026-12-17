@@ -33,7 +33,7 @@ class OpdService
                 throw ValidationException::withMessages(['patient_id' => 'Patient is inactive, deceased, or deleted and cannot receive OPD services.']);
             }
 
-            $branchId = $this->branchContext->id() ?? ($data['branch_id'] ?? null);
+            $branchId = $this->branchContext->id();
             if ($branchId && $this->branchContext->hasAnyActiveBranches() && ! $patient->hasBranchAccess((int) $branchId)) {
                 throw ValidationException::withMessages(['patient_id' => 'Selected patient is not accessible from the active branch.']);
             }
@@ -105,11 +105,11 @@ class OpdService
 
     private function assertSameBranch(string $field, $recordBranchId, $contextBranchId): void
     {
-        if (! $contextBranchId || ! $recordBranchId) {
+        if (! $contextBranchId || ! $this->branchContext->hasAnyActiveBranches()) {
             return;
         }
 
-        if ((int) $recordBranchId !== (int) $contextBranchId) {
+        if ($recordBranchId === null || (int) $recordBranchId !== (int) $contextBranchId) {
             throw ValidationException::withMessages([$field => 'Selected record does not belong to the active branch.']);
         }
     }

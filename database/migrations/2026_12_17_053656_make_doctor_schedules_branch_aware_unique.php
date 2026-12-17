@@ -12,20 +12,23 @@ return new class extends Migration
             return;
         }
 
-        try {
-            Schema::table('doctor_schedules', function (Blueprint $table) {
-                $table->dropUnique(['doctor_id', 'weekday', 'shift_id']);
+        $indexes = collect(Schema::getIndexes('doctor_schedules'));
+        $legacyUnique = $indexes->first(fn (array $index) => $index['unique']
+            && $index['columns'] === ['doctor_id', 'weekday', 'shift_id']);
+
+        if ($legacyUnique) {
+            Schema::table('doctor_schedules', function (Blueprint $table) use ($legacyUnique) {
+                $table->dropUnique($legacyUnique['name']);
             });
-        } catch (Throwable) {
-            // Existing unique name may differ; continue with additive branch-aware unique.
         }
 
-        try {
+        $branchUniqueExists = $indexes->contains(fn (array $index) => $index['unique']
+            && $index['name'] === 'doctor_schedules_doctor_branch_weekday_shift_unique');
+
+        if (! $branchUniqueExists) {
             Schema::table('doctor_schedules', function (Blueprint $table) {
                 $table->unique(['doctor_id', 'branch_id', 'weekday', 'shift_id'], 'doctor_schedules_doctor_branch_weekday_shift_unique');
             });
-        } catch (Throwable) {
-            // If duplicates/null-branch legacy data prevent unique creation, keep app-level enforcement.
         }
     }
 
@@ -35,18 +38,19 @@ return new class extends Migration
             return;
         }
 
-        try {
+        $indexes = collect(Schema::getIndexes('doctor_schedules'));
+
+        if ($indexes->contains(fn (array $index) => $index['name'] === 'doctor_schedules_doctor_branch_weekday_shift_unique')) {
             Schema::table('doctor_schedules', function (Blueprint $table) {
                 $table->dropUnique('doctor_schedules_doctor_branch_weekday_shift_unique');
             });
-        } catch (Throwable) {
         }
 
-        try {
+        if (! $indexes->contains(fn (array $index) => $index['unique']
+            && $index['columns'] === ['doctor_id', 'weekday', 'shift_id'])) {
             Schema::table('doctor_schedules', function (Blueprint $table) {
                 $table->unique(['doctor_id', 'weekday', 'shift_id']);
             });
-        } catch (Throwable) {
         }
     }
 };
