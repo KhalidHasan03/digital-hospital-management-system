@@ -11,7 +11,7 @@ class LabTest extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['branch_id', 'lab_test_category_id', 'lab_type', 'name', 'code', 'standard_charge', 'report_days', 'is_active'];
+    protected $fillable = ['lab_test_category_id', 'lab_type', 'name', 'code', 'standard_charge', 'report_days', 'is_active'];
 
     protected function casts(): array
     {

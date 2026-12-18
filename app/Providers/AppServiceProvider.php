@@ -2,12 +2,16 @@
 
 namespace App\Providers;
 
+use App\Models\Ambulance;
+use App\Models\AmbulanceCall;
 use App\Models\Appointment;
 use App\Models\Bed;
 use App\Models\BloodGroup;
+use App\Models\BloodIssue;
 use App\Models\DoctorSchedule;
 use App\Models\Invoice;
 use App\Models\IpdAdmission;
+use App\Models\LabBill;
 use App\Models\Medicine;
 use App\Models\MedicineBatch;
 use App\Models\MedicinePurchase;
@@ -18,11 +22,15 @@ use App\Models\PharmacySale;
 use App\Models\StaffAttendance;
 use App\Models\User;
 use App\Modules\Dashboard\Services\DashboardService;
+use App\Policies\AmbulanceCallPolicy;
+use App\Policies\AmbulancePolicy;
 use App\Policies\AppointmentPolicy;
 use App\Policies\BedPolicy;
+use App\Policies\BloodIssuePolicy;
 use App\Policies\DoctorSchedulePolicy;
 use App\Policies\InvoicePolicy;
 use App\Policies\IpdAdmissionPolicy;
+use App\Policies\LabBillPolicy;
 use App\Policies\MedicinePurchasePolicy;
 use App\Policies\OpdVisitPolicy;
 use App\Policies\PatientPolicy;
@@ -53,6 +61,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Payment::class, PaymentPolicy::class);
         Gate::policy(MedicinePurchase::class, MedicinePurchasePolicy::class);
         Gate::policy(PharmacySale::class, PharmacySalePolicy::class);
+        Gate::policy(LabBill::class, LabBillPolicy::class);
+        Gate::policy(BloodIssue::class, BloodIssuePolicy::class);
+        Gate::policy(Ambulance::class, AmbulancePolicy::class);
+        Gate::policy(AmbulanceCall::class, AmbulanceCallPolicy::class);
 
         $widgets = $this->app->make(WidgetRegistry::class);
         $dashboard = fn () => $this->app->make(DashboardService::class);

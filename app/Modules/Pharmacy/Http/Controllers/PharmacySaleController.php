@@ -111,6 +111,14 @@ class PharmacySaleController extends Controller
 
     public function prescriptionItems(Prescription $prescription)
     {
+        abort_unless(auth()->user()?->can('pharmacy.view'), 403);
+        if ($this->branchContext->hasAnyActiveBranches()) {
+            $branchId = $this->branchContext->id();
+            if (! $branchId || $prescription->branch_id === null || (int) $prescription->branch_id !== (int) $branchId) {
+                abort(404);
+            }
+        }
+
         $prescription->load('items');
 
         return response()->json($prescription->items->map(fn ($i) => [

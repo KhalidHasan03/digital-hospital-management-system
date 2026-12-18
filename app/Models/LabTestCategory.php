@@ -10,7 +10,7 @@ class LabTestCategory extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['branch_id', 'name', 'lab_type', 'is_active'];
+    protected $fillable = ['name', 'lab_type', 'is_active'];
 
     protected function casts(): array
     {

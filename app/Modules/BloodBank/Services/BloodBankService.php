@@ -11,6 +11,7 @@ use App\Models\Invoice;
 use App\Models\Patient;
 use App\Models\Staff;
 use App\Modules\Billing\Services\BillCalculator;
+use App\Support\BranchContext;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,11 @@ use Illuminate\Validation\ValidationException;
 
 class BloodBankService
 {
-    public function __construct(private readonly SequenceGenerator $sequences, private readonly BillCalculator $calculator) {}
+    public function __construct(
+        private readonly SequenceGenerator $sequences,
+        private readonly BillCalculator $calculator,
+        private readonly BranchContext $branchContext,
+    ) {}
 
     public function createIssue(array $data): BloodIssue
     {
@@ -26,18 +31,28 @@ class BloodBankService
         if ($items->isEmpty()) {
             throw ValidationException::withMessages(['items' => 'At least one blood bag is required.']);
         }
+        $branchId = $this->branchContext->id();
+        if (! $branchId && $this->branchContext->hasAnyActiveBranches()) {
+            throw ValidationException::withMessages(['branch' => 'Active branch context is required.']);
+        }
 
-        return DB::transaction(function () use ($data, $items) {
+        return DB::transaction(function () use ($data, $items, $branchId) {
             $patient = Patient::query()->lockForUpdate()->findOrFail($data['patient_id']);
             if (! $patient->canReceiveClinicalServices()) {
                 throw ValidationException::withMessages(['patient_id' => 'Patient is not eligible for blood issue.']);
+            }
+            if (! $patient->hasBranchAccess($branchId)) {
+                throw ValidationException::withMessages(['patient_id' => 'Selected patient is not accessible from the active branch.']);
             }
 
             $caseId = $data['case_reference_id'] ?? null;
             if ($caseId) {
                 $case = CaseReference::query()->lockForUpdate()->findOrFail($caseId);
-                if ($case->patient_id !== $patient->id || $case->closed_at) {
+                if ((int) $case->patient_id !== (int) $patient->id || $case->closed_at) {
                     throw ValidationException::withMessages(['case_reference_id' => 'Invalid case for patient.']);
+                }
+                if ($branchId && ($case->branch_id === null || (int) $case->branch_id !== (int) $branchId)) {
+                    throw ValidationException::withMessages(['case_reference_id' => 'Selected case does not belong to the active branch.']);
                 }
             }
 
@@ -47,12 +62,18 @@ class BloodBankService
                 if (! $doctor->is_active || $doctor->trashed()) {
                     throw ValidationException::withMessages(['doctor_id' => 'Selected doctor is inactive.']);
                 }
+                if ($branchId && ($doctor->branch_id === null || (int) $doctor->branch_id !== (int) $branchId)) {
+                    throw ValidationException::withMessages(['doctor_id' => 'Selected doctor does not belong to the active branch.']);
+                }
             }
 
             $calcItems = [];
             $prepared = [];
             foreach ($items as $row) {
-                $bag = BloodBag::query()->with(['bloodGroup', 'component'])->lockForUpdate()->findOrFail($row['blood_bag_id']);
+                $bag = BloodBag::query()->withoutBranchScope()->with(['bloodGroup', 'component'])->lockForUpdate()->findOrFail($row['blood_bag_id']);
+                if ($branchId && ($bag->branch_id === null || (int) $bag->branch_id !== (int) $branchId)) {
+                    throw ValidationException::withMessages(['items' => "Bag {$bag->bag_no} does not belong to the active branch."]);
+                }
                 if ($bag->status !== 'available') {
                     throw ValidationException::withMessages(['items' => "Bag {$bag->bag_no} is not available."]);
                 }
@@ -69,7 +90,7 @@ class BloodBankService
             $totals = $this->calculator->calculate($calcItems, (string) ($data['discount_percent'] ?? '0'), '0');
 
             $issue = BloodIssue::create([
-                'branch_id' => $data['branch_id'] ?? null,
+                'branch_id' => $branchId,
                 'issue_no' => $this->sequences->next('BLD'),
                 'patient_id' => $patient->id,
                 'case_reference_id' => $caseId,
@@ -95,7 +116,7 @@ class BloodBankService
             }
 
             $bill = Bill::create([
-                'branch_id' => $data['branch_id'] ?? null,
+                'branch_id' => $branchId,
                 'bill_no' => $this->sequences->next('BILL'),
                 'patient_id' => $patient->id,
                 'case_reference_id' => $caseId,
@@ -107,7 +128,7 @@ class BloodBankService
             ]);
 
             $invoice = Invoice::create([
-                'branch_id' => $data['branch_id'] ?? null,
+                'branch_id' => $branchId,
                 'invoice_no' => $this->sequences->next('INV'),
                 'bill_id' => $bill->id,
                 'patient_id' => $patient->id,

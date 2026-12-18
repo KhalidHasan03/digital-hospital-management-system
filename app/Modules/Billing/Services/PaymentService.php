@@ -23,6 +23,9 @@ class PaymentService
     {
         return DB::transaction(function () use ($invoice, $data) {
             $branchId = $this->branchContext->id();
+            if (! $branchId && $this->branchContext->hasAnyActiveBranches()) {
+                throw ValidationException::withMessages(['branch' => 'Active branch context is required.']);
+            }
             $invoice = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             if ($branchId && ($invoice->branch_id === null || (int) $invoice->branch_id !== (int) $branchId)) {
                 throw ValidationException::withMessages(['invoice' => 'Selected invoice does not belong to the active branch.']);

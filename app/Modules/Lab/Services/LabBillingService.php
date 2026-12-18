@@ -11,6 +11,7 @@ use App\Models\Patient;
 use App\Models\Prescription;
 use App\Models\Staff;
 use App\Modules\Billing\Services\BillCalculator;
+use App\Support\BranchContext;
 use App\Support\PatientRecordAudit;
 use App\Support\SequenceGenerator;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -24,6 +25,7 @@ class LabBillingService
         private readonly SequenceGenerator $sequences,
         private readonly BillCalculator $calculator,
         private readonly PatientRecordAudit $audit,
+        private readonly BranchContext $branchContext,
     ) {}
 
     public function create(string $labType, array $data): LabBill
@@ -32,32 +34,58 @@ class LabBillingService
         if ($items->isEmpty()) {
             throw ValidationException::withMessages(['items' => 'At least one test is required.']);
         }
+        $branchId = $this->branchContext->id();
+        if (! $branchId && $this->branchContext->hasAnyActiveBranches()) {
+            throw ValidationException::withMessages(['branch' => 'Active branch context is required.']);
+        }
 
-        return DB::transaction(function () use ($labType, $data, $items) {
+        return DB::transaction(function () use ($labType, $data, $items, $branchId) {
             $patient = Patient::query()->lockForUpdate()->findOrFail($data['patient_id']);
             if (! $patient->canReceiveClinicalServices()) {
                 throw ValidationException::withMessages(['patient_id' => 'Patient is not eligible for lab billing.']);
+            }
+            if (! $patient->hasBranchAccess($branchId)) {
+                throw ValidationException::withMessages(['patient_id' => 'Selected patient is not accessible from the active branch.']);
             }
 
             $caseId = $data['case_reference_id'] ?? null;
             if ($caseId) {
                 $case = CaseReference::query()->lockForUpdate()->findOrFail($caseId);
-                if ($case->patient_id !== $patient->id) {
+                if ((int) $case->patient_id !== (int) $patient->id) {
                     throw ValidationException::withMessages(['case_reference_id' => 'Selected case does not belong to this patient.']);
                 }
                 if ($case->closed_at) {
                     throw ValidationException::withMessages(['case_reference_id' => 'Selected case is closed.']);
                 }
+                if ($branchId && ($case->branch_id === null || (int) $case->branch_id !== (int) $branchId)) {
+                    throw ValidationException::withMessages(['case_reference_id' => 'Selected case does not belong to the active branch.']);
+                }
             }
 
             $prescriptionId = $data['prescription_id'] ?? null;
             if ($prescriptionId) {
-                $prescription = Prescription::query()->findOrFail($prescriptionId);
-                if ($prescription->patient_id !== $patient->id) {
+                $prescription = Prescription::query()->withoutBranchScope()->findOrFail($prescriptionId);
+                if ((int) $prescription->patient_id !== (int) $patient->id) {
                     throw ValidationException::withMessages(['prescription_id' => 'Selected prescription does not belong to this patient.']);
+                }
+                if ($branchId && ($prescription->branch_id === null || (int) $prescription->branch_id !== (int) $branchId)) {
+                    throw ValidationException::withMessages(['prescription_id' => 'Selected prescription does not belong to the active branch.']);
                 }
                 if (! $caseId && $prescription->case_reference_id) {
                     $caseId = $prescription->case_reference_id;
+                    $case = CaseReference::query()->lockForUpdate()->find($caseId);
+                    if (! $case) {
+                        throw ValidationException::withMessages(['case_reference_id' => 'Selected case is invalid.']);
+                    }
+                    if ((int) $case->patient_id !== (int) $patient->id) {
+                        throw ValidationException::withMessages(['case_reference_id' => 'Selected case does not belong to this patient.']);
+                    }
+                    if ($case->closed_at) {
+                        throw ValidationException::withMessages(['case_reference_id' => 'Selected case is closed.']);
+                    }
+                    if ($branchId && ($case->branch_id === null || (int) $case->branch_id !== (int) $branchId)) {
+                        throw ValidationException::withMessages(['case_reference_id' => 'Selected case does not belong to the active branch.']);
+                    }
                 }
             }
 
@@ -66,6 +94,9 @@ class LabBillingService
                 $doctor = Staff::query()->findOrFail($doctorId);
                 if (! $doctor->is_active || $doctor->trashed()) {
                     throw ValidationException::withMessages(['doctor_id' => 'Selected doctor is inactive.']);
+                }
+                if ($branchId && ($doctor->branch_id === null || (int) $doctor->branch_id !== (int) $branchId)) {
+                    throw ValidationException::withMessages(['doctor_id' => 'Selected doctor does not belong to the active branch.']);
                 }
             }
 
@@ -85,7 +116,7 @@ class LabBillingService
 
             $prefix = $labType === 'radiology' ? 'RAD' : 'PATH';
             $labBill = LabBill::create([
-                'branch_id' => $data['branch_id'] ?? null,
+                'branch_id' => $branchId,
                 'bill_no' => $this->sequences->next($prefix),
                 'lab_type' => $labType,
                 'patient_id' => $patient->id,
@@ -124,7 +155,7 @@ class LabBillingService
             }
 
             $bill = Bill::create([
-                'branch_id' => $data['branch_id'] ?? null,
+                'branch_id' => $branchId,
                 'bill_no' => $this->sequences->next('BILL'),
                 'patient_id' => $patient->id,
                 'case_reference_id' => $caseId,
@@ -136,7 +167,7 @@ class LabBillingService
             ]);
 
             $invoice = Invoice::create([
-                'branch_id' => $data['branch_id'] ?? null,
+                'branch_id' => $branchId,
                 'invoice_no' => $this->sequences->next('INV'),
                 'bill_id' => $bill->id,
                 'patient_id' => $patient->id,

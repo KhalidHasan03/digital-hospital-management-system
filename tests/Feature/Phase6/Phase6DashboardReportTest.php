@@ -63,17 +63,19 @@ it('uses one shared occupancy query for dashboard and bed board', function () {
 
 it('reconciles dashboard numbers with underlying tables and invalidates cache on payment', function () {
     [$admin, $branch] = phase6Admin();
-    $patient = Patient::create(['uhid' => 'UHID-D2', 'patient_no' => 'PAT-D2', 'name' => 'P2', 'is_active' => true]);
+    $this->actingAs($admin, 'staff');
+    $patient = Patient::create(['branch_id' => $branch->id, 'uhid' => 'UHID-D2', 'patient_no' => 'PAT-D2', 'name' => 'P2', 'is_active' => true]);
     $doctorUser = User::factory()->create();
-    $doctor = Staff::create(['user_id' => $doctorUser->id, 'employee_no' => 'EMP-D1', 'name' => 'Dr D', 'is_doctor' => true, 'is_active' => true]);
+    $doctor = Staff::create(['branch_id' => $branch->id, 'user_id' => $doctorUser->id, 'employee_no' => 'EMP-D1', 'name' => 'Dr D', 'is_doctor' => true, 'is_active' => true]);
     Appointment::create([
+        'branch_id' => $branch->id,
         'appointment_no' => 'APT-D1', 'patient_id' => $patient->id, 'doctor_id' => $doctor->id,
         'appointment_date' => now()->toDateString(), 'start_time' => '09:00:00', 'end_time' => '09:10:00',
         'queue_token' => 1, 'status' => Appointment::STATUS_SCHEDULED, 'created_by' => $admin->id,
     ]);
-    $bill = Bill::create(['bill_no' => 'BILL-D1', 'patient_id' => $patient->id, 'visit_type' => 'opd', 'bill_date' => now()->toDateString(), 'status' => 'closed', 'created_by' => $admin->id]);
+    $bill = Bill::create(['branch_id' => $branch->id, 'bill_no' => 'BILL-D1', 'patient_id' => $patient->id, 'visit_type' => 'opd', 'bill_date' => now()->toDateString(), 'status' => 'closed', 'created_by' => $admin->id]);
     $invoice = Invoice::create([
-        'invoice_no' => 'INV-D1', 'bill_id' => $bill->id, 'patient_id' => $patient->id, 'invoice_date' => now()->toDateString(),
+        'branch_id' => $branch->id, 'invoice_no' => 'INV-D1', 'bill_id' => $bill->id, 'patient_id' => $patient->id, 'invoice_date' => now()->toDateString(),
         'subtotal' => '100.00', 'discount_percent' => '0.00', 'discount_amount' => '0.00', 'tax_percent' => '0.00', 'tax_amount' => '0.00',
         'gross_amount' => '100.00', 'net_amount' => '100.00', 'paid_amount' => '0.00', 'due_amount' => '100.00', 'refund_amount' => '0.00',
         'status' => 'issued', 'created_by' => $admin->id,
@@ -86,10 +88,10 @@ it('reconciles dashboard numbers with underlying tables and invalidates cache on
     expect($summary['appointments_pending'])->toBe(1);
     expect((float) $summary['outstanding_sum'])->toBe(100.0);
     expect((float) $summary['net_revenue_mtd'])->toBe(0.0);
-    expect(Cache::has('dashboard.summary'))->toBeTrue();
+    expect(Cache::has('dashboard.summary.branch.'.$branch->id))->toBeTrue();
 
     app(PaymentService::class)->record($invoice, ['amount' => '100.00', 'method' => 'cash', 'type' => 'payment']);
-    expect(Cache::has('dashboard.summary'))->toBeFalse();
+    expect(Cache::has('dashboard.summary.branch.'.$branch->id))->toBeFalse();
 
     $summary2 = $service->summary();
     expect((float) $summary2['net_revenue_mtd'])->toBe(100.0);

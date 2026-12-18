@@ -7,19 +7,41 @@ use App\Models\AmbulanceCall;
 use App\Models\Patient;
 use App\Modules\Billing\Services\InvoiceService;
 use App\Modules\Case\Services\CaseService;
+use App\Support\BranchContext;
 use App\Support\SequenceGenerator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class AmbulanceService
 {
-    public function __construct(private readonly InvoiceService $invoiceService, private readonly CaseService $caseService) {}
+    public function __construct(
+        private readonly InvoiceService $invoiceService,
+        private readonly CaseService $caseService,
+        private readonly BranchContext $branchContext,
+    ) {}
 
     public function createCall(array $data): AmbulanceCall
     {
-        return DB::transaction(function () use ($data) {
-            $ambulance = Ambulance::query()->lockForUpdate()->findOrFail($data['ambulance_id']);
-            $patient = Patient::query()->findOrFail($data['patient_id']);
+        $branchId = $this->branchContext->id();
+        if (! $branchId && $this->branchContext->hasAnyActiveBranches()) {
+            throw ValidationException::withMessages(['branch' => 'Active branch context is required.']);
+        }
+
+        return DB::transaction(function () use ($data, $branchId) {
+            $ambulance = Ambulance::query()->withoutBranchScope()->lockForUpdate()->findOrFail($data['ambulance_id']);
+            if ($branchId && ($ambulance->branch_id === null || (int) $ambulance->branch_id !== (int) $branchId)) {
+                throw ValidationException::withMessages(['ambulance_id' => 'Selected ambulance does not belong to the active branch.']);
+            }
+            if (! $ambulance->is_active) {
+                throw ValidationException::withMessages(['ambulance_id' => 'Selected ambulance is inactive.']);
+            }
+
+            $patient = Patient::query()->lockForUpdate()->findOrFail($data['patient_id']);
+            if (! $patient->hasBranchAccess($branchId)) {
+                throw ValidationException::withMessages(['patient_id' => 'Selected patient is not accessible from the active branch.']);
+            }
+
             $case = $this->caseService->createCase($patient->id, 'ambulance');
             $caseReference = app(SequenceGenerator::class)->next('AMB-');
             $charge = number_format((float) ($data['charge'] ?? 0), 2, '.', '');
@@ -41,7 +63,7 @@ class AmbulanceService
             ]);
 
             $call = AmbulanceCall::create([
-                'branch_id' => $data['branch_id'] ?? null,
+                'branch_id' => $branchId,
                 'case_reference' => $caseReference,
                 'ambulance_id' => $ambulance->id,
                 'patient_id' => $patient->id,
