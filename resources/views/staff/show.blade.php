@@ -9,6 +9,7 @@
             <div><strong>Department:</strong> {{ $staff->department?->name }}</div><div><strong>Designation:</strong> {{ $staff->designation?->name }}</div>
             <div><strong>Specialization:</strong> {{ $staff->specialization?->name }}</div><div><strong>Consultation Fee:</strong> {{ $staff->consultation_fee }}</div>
             <div class="col-span-2"><strong>Roles:</strong> {{ $staff->user?->roles?->pluck('name')->join(', ') }}</div>
+            <div class="col-span-2"><strong>Branches:</strong> {{ $staff->user?->activeBranchMemberships?->pluck('name')->join(', ') ?: '-' }}</div>
         </div>
         @can('staff.delete')
         <form method="POST" action="{{ route('staff.destroy',$staff) }}" class="bg-white p-6 shadow-sm rounded">@csrf @method('DELETE')<button class="px-3 py-2 bg-red-600 text-white rounded" onclick="return confirm('Delete staff?')">Delete</button></form>

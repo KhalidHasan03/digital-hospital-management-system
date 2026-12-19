@@ -19,15 +19,17 @@ class SimpleMasterController extends Controller
 
     public function index(Request $request): View
     {
+        $this->ensureBranchContext($request->route('resource'));
         $model = $request->route('model');
         $resource = $request->route('resource');
-        $items = $model::query()->latest('id')->paginate(20);
+        $items = $this->scopedQuery($model, $resource)->latest('id')->paginate(20);
 
         return view('masters.simple', compact('items', 'resource', 'model'));
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $this->ensureBranchContext($request->route('resource'));
         $model = $request->route('model');
         $resource = $request->route('resource');
         $data = $this->validated($request, $resource);
@@ -44,9 +46,10 @@ class SimpleMasterController extends Controller
 
     public function update(Request $request, string $id): RedirectResponse
     {
+        $this->ensureBranchContext($request->route('resource'));
         $model = $request->route('model');
         $resource = $request->route('resource');
-        $item = $model::findOrFail($id);
+        $item = $this->scopedQuery($model, $resource)->findOrFail($id);
         $data = $this->validated($request, $resource);
         $data = $this->applyBranchRules($resource, $data, $item);
 
@@ -77,9 +80,10 @@ class SimpleMasterController extends Controller
 
     public function destroy(Request $request, string $id): RedirectResponse
     {
+        $this->ensureBranchContext($request->route('resource'));
         $model = $request->route('model');
         $resource = $request->route('resource');
-        $item = $model::findOrFail($id);
+        $item = $this->scopedQuery($model, $resource)->findOrFail($id);
 
         if ($resource === 'beds') {
             $hasActiveAllotment = BedAllotment::query()
@@ -126,24 +130,50 @@ class SimpleMasterController extends Controller
             return $data;
         }
 
-        $branchId = $this->branchContext->id() ?? ($item?->branch_id ?? null);
+        $branchId = $this->branchContext->id();
+        if (! $branchId && $this->branchContext->hasAnyActiveBranches()) {
+            throw ValidationException::withMessages(['branch_id' => 'Select an active branch before managing this record.']);
+        }
+
         if ($branchId) {
             $data['branch_id'] = $branchId;
         }
 
         if ($resource === 'bed-groups') {
             $floor = Floor::query()->findOrFail($data['floor_id']);
-            $bedType = BedType::query()->findOrFail($data['bed_type_id']);
+            BedType::query()->findOrFail($data['bed_type_id']);
             $this->assertSameBranch('floor_id', $floor->branch_id ?? null, $branchId);
         }
 
         if ($resource === 'beds') {
             $bedGroup = BedGroup::query()->findOrFail($data['bed_group_id']);
-            $bedType = BedType::query()->findOrFail($data['bed_type_id']);
+            BedType::query()->findOrFail($data['bed_type_id']);
             $this->assertSameBranch('bed_group_id', $bedGroup->branch_id ?? null, $branchId);
         }
 
         return $data;
+    }
+
+    private function scopedQuery(string $model, string $resource)
+    {
+        $query = $model::query();
+
+        if (in_array($resource, ['floors', 'bed-groups', 'beds'], true) && $this->branchContext->id()) {
+            $query->where('branch_id', $this->branchContext->id());
+        }
+
+        return $query;
+    }
+
+    private function ensureBranchContext(string $resource): void
+    {
+        if (! in_array($resource, ['floors', 'bed-groups', 'beds'], true)) {
+            return;
+        }
+
+        if (! $this->branchContext->hasContext() && $this->branchContext->hasAnyActiveBranches()) {
+            throw ValidationException::withMessages(['branch_id' => 'Select an active branch before managing this record.']);
+        }
     }
 
     private function assertSameBranch(string $field, $valueBranchId, ?int $branchId): void

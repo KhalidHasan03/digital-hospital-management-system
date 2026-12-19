@@ -70,6 +70,7 @@ class PharmacySaleReturnService
             ]);
 
             $subtotal = '0.00';
+            $discountAmount = '0.00';
             $taxAmount = '0.00';
             $net = '0.00';
             $saleDiscountPercent = $this->calculator->toMoney((string) ($sale->discount_percent ?? '0'));
@@ -111,6 +112,7 @@ class PharmacySaleReturnService
                 $lineNet = $this->calculator->add($lineTaxable, $lineTax);
 
                 $subtotal = $this->calculator->add($subtotal, $line);
+                $discountAmount = $this->calculator->add($discountAmount, $lineDiscount);
                 $taxAmount = $this->calculator->add($taxAmount, $lineTax);
                 $net = $this->calculator->add($net, $lineNet);
 
@@ -134,6 +136,25 @@ class PharmacySaleReturnService
 
             $return->update(['subtotal' => $subtotal, 'tax_amount' => $taxAmount, 'net_amount' => $net]);
 
+            $newSubtotal = $this->calculator->sub((string) $invoice->subtotal, $subtotal);
+            $newDiscount = $this->calculator->sub((string) $invoice->discount_amount, $discountAmount);
+            $newGross = $this->calculator->sub((string) $invoice->gross_amount, $this->calculator->sub($subtotal, $discountAmount));
+            $newTax = $this->calculator->sub((string) $invoice->tax_amount, $taxAmount);
+            $newNet = $this->calculator->sub((string) $invoice->net_amount, $net);
+            foreach (['newSubtotal' => &$newSubtotal, 'newDiscount' => &$newDiscount, 'newGross' => &$newGross, 'newTax' => &$newTax, 'newNet' => &$newNet] as &$value) {
+                if (bccomp($value, '0.00', 2) === -1) {
+                    $value = '0.00';
+                }
+            }
+            unset($value);
+            $invoice->update([
+                'subtotal' => $newSubtotal,
+                'discount_amount' => $newDiscount,
+                'gross_amount' => $newGross,
+                'tax_amount' => $newTax,
+                'net_amount' => $newNet,
+            ]);
+
             $payment = null;
             $paid = $this->calculator->toMoney((string) $invoice->paid_amount);
             $refunded = $this->calculator->toMoney((string) $invoice->refund_amount);
@@ -148,6 +169,8 @@ class PharmacySaleReturnService
                     'notes' => 'Pharmacy return '.$return->return_no,
                 ]);
                 $return->update(['payment_id' => $payment->id]);
+            } else {
+                $this->payments->refreshInvoiceTotals($invoice);
             }
 
             return $return->fresh(['items.medicine', 'items.batch', 'sale', 'invoice', 'payment']);

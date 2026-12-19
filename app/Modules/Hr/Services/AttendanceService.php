@@ -4,17 +4,22 @@ namespace App\Modules\Hr\Services;
 
 use App\Models\Staff;
 use App\Models\StaffAttendance;
+use App\Support\BranchContext;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AttendanceService
 {
+    public function __construct(private readonly BranchContext $branchContext) {}
+
     public function mark(array $data): StaffAttendance
     {
         return DB::transaction(function () use ($data) {
+            $branchId = $this->requireBranchContext();
+            $staff = $this->resolveStaff((int) $data['staff_id'], $branchId);
             $existing = StaffAttendance::query()
-                ->where('staff_id', $data['staff_id'])
+                ->where('staff_id', $staff->id)
                 ->whereDate('attendance_date', $data['attendance_date'])
                 ->lockForUpdate()
                 ->first();
@@ -23,8 +28,8 @@ class AttendanceService
             }
 
             return StaffAttendance::create([
-                'branch_id' => $data['branch_id'] ?? null,
-                'staff_id' => $data['staff_id'],
+                'branch_id' => $branchId,
+                'staff_id' => $staff->id,
                 'attendance_date' => $data['attendance_date'],
                 'status' => $data['status'] ?? 'present',
                 'check_in' => $data['check_in'] ?? null,
@@ -38,9 +43,14 @@ class AttendanceService
 
     public function qrCheckIn(string $employeeNo, ?string $date = null): StaffAttendance
     {
-        $staff = Staff::query()->where('employee_no', $employeeNo)->where('is_active', true)->first();
+        $branchId = $this->requireBranchContext();
+        $staff = Staff::query()
+            ->where('employee_no', $employeeNo)
+            ->where('is_active', true)
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId), fn ($q) => $this->branchContext->hasAnyActiveBranches() ? $q->whereRaw('1 = 0') : $q)
+            ->first();
         if (! $staff) {
-            throw ValidationException::withMessages(['employee_no' => 'Active staff not found for employee number.']);
+            throw ValidationException::withMessages(['employee_no' => 'Active staff not found for employee number in the active branch.']);
         }
         $date = $date ?: now()->toDateString();
         $existing = StaffAttendance::query()->where('staff_id', $staff->id)->whereDate('attendance_date', $date)->first();
@@ -56,5 +66,29 @@ class AttendanceService
             'source' => 'qr',
             'note' => 'QR check-in',
         ]);
+    }
+
+    private function resolveStaff(int $staffId, ?int $branchId): Staff
+    {
+        $staff = Staff::query()
+            ->whereKey($staffId)
+            ->where('is_active', true)
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId), fn ($q) => $this->branchContext->hasAnyActiveBranches() ? $q->whereRaw('1 = 0') : $q)
+            ->first();
+        if (! $staff) {
+            throw ValidationException::withMessages(['staff_id' => 'Selected staff is invalid for the active branch.']);
+        }
+
+        return $staff;
+    }
+
+    private function requireBranchContext(): ?int
+    {
+        $branchId = $this->branchContext->id();
+        if (! $branchId && $this->branchContext->hasAnyActiveBranches()) {
+            throw ValidationException::withMessages(['branch_id' => 'Active branch context is required.']);
+        }
+
+        return $branchId;
     }
 }

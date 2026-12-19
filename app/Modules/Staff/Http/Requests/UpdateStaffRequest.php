@@ -2,6 +2,7 @@
 
 namespace App\Modules\Staff\Http\Requests;
 
+use App\Models\Staff;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,6 +16,9 @@ class UpdateStaffRequest extends FormRequest
     public function rules(): array
     {
         $staff = $this->route('staff');
+        if (! $staff instanceof Staff) {
+            $staff = Staff::query()->find($staff);
+        }
         $userId = $staff?->user_id;
         $staffId = $staff?->id;
 
@@ -34,6 +38,8 @@ class UpdateStaffRequest extends FormRequest
             'password' => ['nullable', 'string', 'min:8'],
             'roles' => ['nullable', 'array'],
             'roles.*' => ['string', 'exists:roles,name'],
+            'branch_ids' => ['nullable', 'array'],
+            'branch_ids.*' => ['integer', 'exists:branches,id'],
         ];
     }
 }

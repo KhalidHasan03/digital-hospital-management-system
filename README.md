@@ -7,6 +7,24 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## MySQL setup
+
+This HMS uses MySQL by default. Create the application database first:
+
+```sql
+CREATE DATABASE hms CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+Copy `.env.example` to `.env`, then set `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` to match your MySQL server. The example uses `127.0.0.1:3306`, database `hms`, and the local `root` account with an empty password.
+
+Run migrations and optional demo seed data with:
+
+```sh
+php artisan migrate --seed
+```
+
+The test configuration uses a separate MySQL database named `hms_test`; create it before running the test suite. SQLite remains available when explicitly selected, but is no longer the application default.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

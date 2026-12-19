@@ -1,326 +1,101 @@
-<nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
-    <!-- Primary Navigation Menu -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
-            <div class="flex">
-                <!-- Logo -->
-                <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
-                    </a>
-                </div>
+@php
+    $activeBranch = app(\App\Support\BranchContext::class)->current();
+    $navGroups = [
+        'Core Operations' => [
+            ['label' => 'Dashboard', 'route' => 'dashboard', 'active' => 'dashboard', 'permission' => null, 'icon' => 'layout-grid'],
+            ['label' => 'Front Office', 'route' => 'front-office.visitors.index', 'active' => 'front-office.*', 'permission' => 'front-office.view', 'icon' => 'clipboard-list'],
+            ['label' => 'Patients', 'route' => 'patients.index', 'active' => 'patients.*', 'permission' => 'patients.view', 'icon' => 'users'],
+            ['label' => 'Appointments', 'route' => 'appointments.index', 'active' => 'appointments.*', 'permission' => 'appointments.view', 'icon' => 'calendar-check'],
+        ],
+        'Clinical' => [
+            ['label' => 'OPD', 'route' => 'opd.visits.index', 'active' => 'opd.*', 'permission' => 'opd.view', 'icon' => 'stethoscope'],
+            ['label' => 'IPD', 'route' => 'ipd.admissions.index', 'active' => 'ipd.*', 'permission' => 'ipd.view', 'icon' => 'bed-double'],
+            ['label' => 'Beds', 'route' => 'beds.status', 'active' => 'beds.*', 'permission' => 'beds.view', 'icon' => 'bed-double'],
+            ['label' => 'Pharmacy', 'route' => 'pharmacy.medicines.index', 'active' => 'pharmacy.*', 'permission' => 'pharmacy.view', 'icon' => 'pills'],
+            ['label' => 'Pathology', 'route' => 'pathology.bills.index', 'active' => 'pathology.*', 'permission' => 'pathology.view', 'icon' => 'flask-conical'],
+            ['label' => 'Radiology', 'route' => 'radiology.bills.index', 'active' => 'radiology.*', 'permission' => 'radiology.view', 'icon' => 'scan'],
+            ['label' => 'Blood Bank', 'route' => 'blood-bank.index', 'active' => 'blood-bank.*', 'permission' => 'blood-bank.view', 'icon' => 'droplet'],
+            ['label' => 'Ambulance', 'route' => 'ambulance.index', 'active' => 'ambulance.*', 'permission' => 'ambulance.view', 'icon' => 'ambulance'],
+            ['label' => 'Birth / Death', 'route' => 'vital.index', 'active' => 'vital.*', 'permission' => 'vital.view', 'icon' => 'clipboard-list'],
+        ],
+        'Administration' => [
+            ['label' => 'Billing', 'route' => 'billing.invoices.index', 'active' => 'billing.*', 'permission' => 'billing.view', 'icon' => 'receipt'],
+            ['label' => 'Finance', 'route' => 'finance.income.index', 'active' => 'finance.*', 'permission' => 'finance.view', 'icon' => 'receipt'],
+            ['label' => 'HR', 'route' => 'hr.attendance.index', 'active' => 'hr.*', 'permission' => 'hr.view', 'icon' => 'users'],
+            ['label' => 'Referrals', 'route' => 'referrals.index', 'active' => 'referrals.*', 'permission' => 'referral.view', 'icon' => 'clipboard-list'],
+            ['label' => 'Reports', 'route' => 'reports.index', 'active' => 'reports.*', 'permission' => 'reports.view', 'icon' => 'receipt'],
+            ['label' => 'Staff', 'route' => 'staff.index', 'active' => 'staff.*', 'permission' => 'staff.view', 'icon' => 'users'],
+            ['label' => 'Masters', 'route' => 'masters.index', 'active' => 'masters.*', 'permission' => 'settings.view', 'icon' => 'shield'],
+        ],
+    ];
+@endphp
 
-                <!-- Navigation Links -->
-                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                        {{ __('Dashboard') }}
-                    </x-nav-link>
-                    @can('patients.view')
-                    <x-nav-link :href="route('patients.index')" :active="request()->routeIs('patients.*')">
-                        {{ __('Patients') }}
-                    </x-nav-link>
-                    @endcan
-                    @can('appointments.view')
-                    <x-nav-link :href="route('appointments.index')" :active="request()->routeIs('appointments.*')">
-                        {{ __('Appointments') }}
-                    </x-nav-link>
-                    @endcan
-                    @can('opd.view')
-                    <x-nav-link :href="route('opd.visits.index')" :active="request()->routeIs('opd.*')">
-                        {{ __('OPD') }}
-                    </x-nav-link>
-                    @endcan
-                    @can('ipd.view')
-                    <x-nav-link :href="route('ipd.admissions.index')" :active="request()->routeIs('ipd.*')">
-                        {{ __('IPD') }}
-                    </x-nav-link>
-                    @endcan
-                    @can('beds.view')
-                    <x-nav-link :href="route('beds.status')" :active="request()->routeIs('beds.*')">
-                        {{ __('Beds') }}
-                    </x-nav-link>
-                    @endcan
-                    @can('pharmacy.view')
-                    <x-nav-link :href="route('pharmacy.medicines.index')" :active="request()->routeIs('pharmacy.*')">
-                        {{ __('Pharmacy') }}
-                    </x-nav-link>
-                    @endcan
-                    @can('pathology.view')
-                    <x-nav-link :href="route('pathology.bills.index')" :active="request()->routeIs('pathology.*')">
-                        {{ __('Pathology') }}
-                    </x-nav-link>
-                    @endcan
-                    @can('radiology.view')
-                    <x-nav-link :href="route('radiology.bills.index')" :active="request()->routeIs('radiology.*')">
-                        {{ __('Radiology') }}
-                    </x-nav-link>
-                    @endcan
-
-                    @can('blood-bank.view')
-                    <x-nav-link :href="route('blood-bank.index')" :active="request()->routeIs('blood-bank.*')">
-                        {{ __('Blood Bank') }}
-                    </x-nav-link>
-                    @endcan
-
-                    @can('reports.view')
-                    <x-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">
-                        {{ __('Reports') }}
-                    </x-nav-link>
-                    @endcan
-                    @can('front-office.view')
-                    <x-nav-link :href="route('front-office.visitors.index')" :active="request()->routeIs('front-office.*')">
-                        {{ __('Front Office') }}
-                    </x-nav-link>
-                    @endcan
-
-                    @can('hr.view')
-                    <x-nav-link :href="route('hr.attendance.index')" :active="request()->routeIs('hr.*')">
-                        {{ __('HR') }}
-                    </x-nav-link>
-                    @endcan
-
-                    @can('finance.view')
-                    <x-nav-link :href="route('finance.income.index')" :active="request()->routeIs('finance.*')">
-                        {{ __('Finance') }}
-                    </x-nav-link>
-                    @endcan
-
-                    @can('ambulance.view')
-                    <x-nav-link :href="route('ambulance.index')" :active="request()->routeIs('ambulance.*')">
-                        {{ __('Ambulance') }}
-                    </x-nav-link>
-                    @endcan
-
-                    @can('vital.view')
-                    <x-nav-link :href="route('vital.index')" :active="request()->routeIs('vital.*')">
-                        {{ __('Birth / Death') }}
-                    </x-nav-link>
-                    @endcan
-
-                    @can('referral.view')
-                    <x-nav-link :href="route('referrals.index')" :active="request()->routeIs('referrals.*')">
-                        {{ __('Referrals') }}
-                    </x-nav-link>
-                    @endcan
-                    @can('billing.view')
-                    <x-nav-link :href="route('billing.invoices.index')" :active="request()->routeIs('billing.*')">
-                        {{ __('Billing') }}
-                    </x-nav-link>
-                    @endcan
-                    @can('staff.view')
-                    <x-nav-link :href="route('staff.index')" :active="request()->routeIs('staff.*')">
-                        {{ __('Staff') }}
-                    </x-nav-link>
-                    @endcan
-                    @can('settings.view')
-                    <x-nav-link :href="route('masters.index')" :active="request()->routeIs('masters.*')">
-                        {{ __('Masters') }}
-                    </x-nav-link>
-                    @endcan
-                </div>
-            </div>
-
-            <!-- Settings Dropdown -->
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
-                @php($activeBranch = app(\App\Support\BranchContext::class)->current())
-                @if($activeBranch)
-                    <a href="{{ route('branches.select') }}" class="me-4 inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100">
-                        {{ $activeBranch->code }}
-                    </a>
-                @endif
-                <x-dropdown align="right" width="48">
-                    <x-slot name="trigger">
-                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
-                            <div>{{ Auth::user()->name }}</div>
-
-                            <div class="ms-1">
-                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
-                            </div>
-                        </button>
-                    </x-slot>
-
-                    <x-slot name="content">
-                        <x-dropdown-link :href="route('branches.select')">
-                            {{ __('Switch Branch') }}
-                        </x-dropdown-link>
-                        <x-dropdown-link :href="route('profile.edit')">
-                            {{ __('Profile') }}
-                        </x-dropdown-link>
-
-                        <!-- Authentication -->
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-
-                            <x-dropdown-link :href="route('logout')"
-                                    onclick="event.preventDefault();
-                                                this.closest('form').submit();">
-                                {{ __('Log Out') }}
-                            </x-dropdown-link>
-                        </form>
-                    </x-slot>
-                </x-dropdown>
-            </div>
-
-            <!-- Hamburger -->
-            <div class="-me-2 flex items-center sm:hidden">
-                <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 focus:text-gray-500 transition duration-150 ease-in-out">
-                    <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                        <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                        <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-        </div>
+<aside class="fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-ink-200 bg-white transition-all duration-200 lg:translate-x-0" :class="[sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0', sidebarCollapsed ? 'lg:w-20' : 'lg:w-72']">
+    <div class="flex h-16 items-center justify-between gap-3 border-b border-ink-200 px-5">
+        <a href="{{ route('dashboard') }}" class="flex items-center gap-3 min-w-0">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand-700 text-white shadow-card">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.5v15m7.5-7.5h-15M6.75 7.5h10.5v9H6.75z"/></svg>
+            </span>
+            <span x-show="!sidebarCollapsed" x-transition class="min-w-0 overflow-hidden">
+                <span class="block truncate text-sm font-semibold tracking-tight text-ink-900">{{ config('app.name', 'Smart Hospital') }}</span>
+                <span class="block truncate text-[11px] uppercase tracking-[0.18em] text-ink-500">Clinical Console</span>
+            </span>
+        </a>
+        <button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ink-200 text-ink-500 hover:bg-ink-50 lg:hidden" @click="sidebarOpen = false" aria-label="Close menu">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
     </div>
 
-    <!-- Responsive Navigation Menu -->
-    <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
-        <div class="pt-2 pb-3 space-y-1">
-            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                {{ __('Dashboard') }}
-            </x-responsive-nav-link>
-            @can('patients.view')
-            <x-responsive-nav-link :href="route('patients.index')" :active="request()->routeIs('patients.*')">
-                {{ __('Patients') }}
-            </x-responsive-nav-link>
-            @endcan
-            @can('appointments.view')
-            <x-responsive-nav-link :href="route('appointments.index')" :active="request()->routeIs('appointments.*')">
-                {{ __('Appointments') }}
-            </x-responsive-nav-link>
-            @endcan
-            @can('opd.view')
-            <x-responsive-nav-link :href="route('opd.visits.index')" :active="request()->routeIs('opd.*')">
-                {{ __('OPD') }}
-            </x-responsive-nav-link>
-            @endcan
-            @can('ipd.view')
-            <x-responsive-nav-link :href="route('ipd.admissions.index')" :active="request()->routeIs('ipd.*')">
-                {{ __('IPD') }}
-            </x-responsive-nav-link>
-            @endcan
-            @can('beds.view')
-            <x-responsive-nav-link :href="route('beds.status')" :active="request()->routeIs('beds.*')">
-                {{ __('Beds') }}
-            </x-responsive-nav-link>
-            @endcan
-            @can('pharmacy.view')
-            <x-responsive-nav-link :href="route('pharmacy.medicines.index')" :active="request()->routeIs('pharmacy.*')">
-                {{ __('Pharmacy') }}
-            </x-responsive-nav-link>
-            @endcan
-            @can('pathology.view')
-            <x-responsive-nav-link :href="route('pathology.bills.index')" :active="request()->routeIs('pathology.*')">
-                {{ __('Pathology') }}
-            </x-responsive-nav-link>
-            @endcan
-            @can('radiology.view')
-            <x-responsive-nav-link :href="route('radiology.bills.index')" :active="request()->routeIs('radiology.*')">
-                {{ __('Radiology') }}
-            </x-responsive-nav-link>
-            @endcan
-
-            @can('blood-bank.view')
-            <x-responsive-nav-link :href="route('blood-bank.index')" :active="request()->routeIs('blood-bank.*')">
-                {{ __('Blood Bank') }}
-            </x-responsive-nav-link>
-            @endcan
-
-            @can('reports.view')
-            <x-responsive-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">
-                {{ __('Reports') }}
-            </x-responsive-nav-link>
-            @endcan
-            @can('front-office.view')
-            <x-responsive-nav-link :href="route('front-office.visitors.index')" :active="request()->routeIs('front-office.*')">
-                {{ __('Front Office') }}
-            </x-responsive-nav-link>
-            @endcan
-
-            @can('hr.view')
-            <x-responsive-nav-link :href="route('hr.attendance.index')" :active="request()->routeIs('hr.*')">
-                {{ __('HR') }}
-            </x-responsive-nav-link>
-            @endcan
-
-            @can('finance.view')
-            <x-responsive-nav-link :href="route('finance.income.index')" :active="request()->routeIs('finance.*')">
-                {{ __('Finance') }}
-            </x-responsive-nav-link>
-            @endcan
-
-            @can('ambulance.view')
-            <x-responsive-nav-link :href="route('ambulance.index')" :active="request()->routeIs('ambulance.*')">
-                {{ __('Ambulance') }}
-            </x-responsive-nav-link>
-            @endcan
-
-            @can('vital.view')
-            <x-responsive-nav-link :href="route('vital.index')" :active="request()->routeIs('vital.*')">
-                {{ __('Birth / Death') }}
-            </x-responsive-nav-link>
-            @endcan
-
-            @can('referral.view')
-            <x-responsive-nav-link :href="route('referrals.index')" :active="request()->routeIs('referrals.*')">
-                {{ __('Referrals') }}
-            </x-responsive-nav-link>
-            @endcan
-            @can('billing.view')
-            <x-responsive-nav-link :href="route('billing.invoices.index')" :active="request()->routeIs('billing.*')">
-                {{ __('Billing') }}
-            </x-responsive-nav-link>
-            @endcan
-            @can('staff.view')
-            <x-responsive-nav-link :href="route('staff.index')" :active="request()->routeIs('staff.*')">
-                {{ __('Staff') }}
-            </x-responsive-nav-link>
-            @endcan
-            @can('settings.view')
-            <x-responsive-nav-link :href="route('masters.index')" :active="request()->routeIs('masters.*')">
-                {{ __('Masters') }}
-            </x-responsive-nav-link>
-            @endcan
+    <div class="border-b border-ink-200 px-4 py-4" x-show="!sidebarCollapsed" x-transition>
+        <label class="sr-only" for="sidebar-filter">Filter navigation</label>
+        <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-400">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"/></svg>
+            </span>
+            <input id="sidebar-filter" x-model="sidebarFilter" type="search" placeholder="Filter modules..." class="ui-input pl-9 py-2 text-sm" />
         </div>
+        @if($activeBranch)
+            <a href="{{ route('branches.select') }}" class="mt-3 flex items-center justify-between rounded-lg border border-brand-200 bg-brand-50 px-3 py-2">
+                <span class="min-w-0">
+                    <span class="block text-[11px] font-medium uppercase tracking-wide text-brand-700">Active Branch</span>
+                    <span class="block truncate text-sm font-semibold text-ink-900">{{ $activeBranch->name }}</span>
+                </span>
+                <span class="ml-3 rounded-md bg-white px-2 py-1 text-xs font-semibold text-brand-800 tabular-nums">{{ $activeBranch->code }}</span>
+            </a>
+        @endif
+    </div>
 
-        <!-- Responsive Settings Options -->
-        <div class="pt-4 pb-1 border-t border-gray-200">
-            <div class="px-4">
-                <div class="font-medium text-base text-gray-800">{{ Auth::user()->name }}</div>
-                <div class="font-medium text-sm text-gray-500">{{ Auth::user()->email }}</div>
-                @php($activeBranch = app(\App\Support\BranchContext::class)->current())
-                @if($activeBranch)
-                    <div class="mt-1 text-xs text-gray-500">Branch: {{ $activeBranch->name }} ({{ $activeBranch->code }})</div>
-                @endif
-            </div>
+    <nav class="flex-1 overflow-y-auto px-3 py-4">
+        @foreach($navGroups as $group => $items)
+            @php
+                $visibleItems = collect($items)->filter(fn ($item) => empty($item['permission']) || auth()->user()?->can($item['permission']))->values();
+            @endphp
+            @if($visibleItems->isNotEmpty())
+                <div class="mb-5" x-data="{ group: @js($group) }">
+                    <div x-show="!sidebarCollapsed" class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-500">{{ $group }}</div>
+                    <div class="space-y-1">
+                        @foreach($visibleItems as $item)
+                            @php $active = request()->routeIs($item['active']); @endphp
+                            <a href="{{ route($item['route']) }}" title="{{ __($item['label']) }}"
+                               x-show="sidebarFilter === '' || @js(strtolower($item['label'])) .includes(sidebarFilter.toLowerCase()) || @js(strtolower($group)) .includes(sidebarFilter.toLowerCase())"
+                               class="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-brand-500/40 {{ $active ? 'bg-brand-700 text-white shadow-card' : 'text-ink-700 hover:bg-brand-50 hover:text-brand-800' }}"
+                               :class="sidebarCollapsed ? 'justify-center px-2' : ''">
+                                <x-dynamic-component :component="'icons.' . $item['icon']" class="h-[18px] w-[18px] shrink-0" />
+                                <span x-show="!sidebarCollapsed" class="truncate">{{ __($item['label']) }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        @endforeach
+    </nav>
 
-            <div class="mt-3 space-y-1">
-                <x-responsive-nav-link :href="route('branches.select')">
-                    {{ __('Switch Branch') }}
-                </x-responsive-nav-link>
-                <x-responsive-nav-link :href="route('profile.edit')">
-                    {{ __('Profile') }}
-                </x-responsive-nav-link>
-
-                <!-- Authentication -->
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-
-                    <x-responsive-nav-link :href="route('logout')"
-                            onclick="event.preventDefault();
-                                        this.closest('form').submit();">
-                        {{ __('Log Out') }}
-                    </x-responsive-nav-link>
-                </form>
-            </div>
+    <div class="border-t border-ink-200 px-4 py-3">
+        <div class="flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-wider text-ink-400">
+            <span x-show="!sidebarCollapsed" class="truncate">HMS · Clinical Console</span>
+            <span class="shrink-0">v1.0</span>
         </div>
     </div>
-</nav>
-
-
-
-
+</aside>
 
 

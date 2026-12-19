@@ -1,0 +1,1 @@
+<svg {{ $attributes->class('h-5 w-5') }} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 3.5h12v17l-3-2-3 2-3-2-3 2v-17Zm3.5 5h5m-5 4h5"/></svg>

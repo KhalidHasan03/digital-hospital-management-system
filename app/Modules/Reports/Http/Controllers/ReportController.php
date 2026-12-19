@@ -7,6 +7,8 @@ use App\Modules\Reports\Services\ReportService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer;
 
 class ReportController extends Controller
 {
@@ -149,7 +151,21 @@ class ReportController extends Controller
             return $pdf->download($filename.'.pdf');
         }
 
-        // csv (also used for excel/xlsx)
+        if (in_array($type, ['excel', 'xlsx'], true)) {
+            return response()->streamDownload(function () use ($headers, $rows) {
+                $writer = new Writer;
+                $writer->openToFile('php://output');
+                $writer->addRow(Row::fromValues($headers));
+                foreach ($rows as $row) {
+                    $line = is_array($row) ? array_values($row) : array_values((array) $row);
+                    $writer->addRow(Row::fromValues(array_map(fn ($v) => is_scalar($v) || $v === null ? $v : json_encode($v), $line)));
+                }
+                $writer->close();
+            }, $filename.'.xlsx', [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        }
+
         return response()->streamDownload(function () use ($headers, $rows) {
             $out = fopen('php://output', 'w');
             fputcsv($out, $headers);

@@ -13,6 +13,9 @@
             <label class="flex items-center gap-2"><input type="checkbox" name="is_doctor" value="1" @checked(old('is_doctor',$staff->is_doctor))> Is Doctor</label>
             <label class="flex items-center gap-2"><input type="checkbox" name="is_active" value="1" @checked(old('is_active',$staff->is_active))> Active</label>
             <label class="col-span-2">Roles<div class="grid grid-cols-3 gap-2 mt-2">@php $selected = old('roles', $staff->user?->roles?->pluck('name')->all() ?? []); @endphp @foreach($roles as $role)<label class="text-sm"><input type="checkbox" name="roles[]" value="{{$role->name}}" @checked(in_array($role->name,$selected))> {{$role->name}}</label>@endforeach</div></label>
+            @if($branches->isNotEmpty())
+            <label class="col-span-2">Branch Memberships<div class="grid grid-cols-3 gap-2 mt-2">@foreach($branches as $branch)<label class="text-sm"><input type="checkbox" name="branch_ids[]" value="{{$branch->id}}" @checked(in_array($branch->id, old('branch_ids', $selectedBranchIds ?? [])))> {{$branch->name}} ({{$branch->code}})</label>@endforeach</div></label>
+            @endif
             <div class="col-span-2"><button class="px-4 py-2 bg-indigo-600 text-white rounded">Update</button></div>
         </form>
     </div></div></div>

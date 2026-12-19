@@ -4,17 +4,29 @@ namespace App\Modules\Hr\Services;
 
 use App\Models\Payroll;
 use App\Models\Staff;
+use App\Support\BranchContext;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PayrollService
 {
+    public function __construct(private readonly BranchContext $branchContext) {}
+
     public function generate(string $month, array $rows): array
     {
         return DB::transaction(function () use ($month, $rows) {
+            $branchId = $this->requireBranchContext();
             $created = [];
             foreach ($rows as $row) {
-                $staff = Staff::query()->findOrFail($row['staff_id']);
+                $staff = Staff::query()
+                    ->whereKey($row['staff_id'])
+                    ->where('is_active', true)
+                    ->when($branchId, fn ($q) => $q->where('branch_id', $branchId), fn ($q) => $this->branchContext->hasAnyActiveBranches() ? $q->whereRaw('1 = 0') : $q)
+                    ->first();
+                if (! $staff) {
+                    throw ValidationException::withMessages(['staff_id' => 'Selected staff is invalid for the active branch.']);
+                }
                 $existing = Payroll::query()->where('staff_id', $staff->id)->where('month', $month)->lockForUpdate()->first();
                 if ($existing) {
                     $created[] = $existing;
@@ -29,7 +41,7 @@ class PayrollService
                     $net = '0.00';
                 }
                 $created[] = Payroll::create([
-                    'branch_id' => $staff->branch_id,
+                    'branch_id' => $branchId,
                     'staff_id' => $staff->id,
                     'month' => $month,
                     'basic_salary' => $basic,
@@ -48,5 +60,15 @@ class PayrollService
     private function money(mixed $v): string
     {
         return number_format((float) $v, 2, '.', '');
+    }
+
+    private function requireBranchContext(): ?int
+    {
+        $branchId = $this->branchContext->id();
+        if (! $branchId && $this->branchContext->hasAnyActiveBranches()) {
+            throw ValidationException::withMessages(['branch_id' => 'Active branch context is required.']);
+        }
+
+        return $branchId;
     }
 }

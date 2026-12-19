@@ -1,3 +1,64 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    :root {
+        --color-canvas: 246 248 247;
+        --color-surface: 255 255 255;
+        --color-ink: 23 35 38;
+        --color-muted: 95 112 117;
+        --color-line: 217 227 225;
+        --color-brand: 18 75 86;
+    }
+
+    html {
+        @apply h-full;
+    }
+
+    body {
+        @apply min-h-full bg-canvas text-ink-900 antialiased;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    table {
+        @apply w-full;
+    }
+}
+
+@layer components {
+    .ui-card {
+        @apply bg-white border border-ink-200 rounded-xl shadow-card;
+    }
+
+    .ui-label {
+        @apply block text-sm font-medium text-ink-700;
+    }
+
+    .ui-input {
+        @apply block w-full rounded-lg border-ink-200 bg-white text-ink-900 shadow-none placeholder:text-ink-400 focus:border-brand-600 focus:ring-brand-600;
+    }
+
+    .ui-link {
+        @apply text-brand-700 hover:text-brand-800 underline-offset-2 hover:underline;
+    }
+
+    .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    body {
+        background: #fff !important;
+    }
+    .ui-card {
+        box-shadow: none !important;
+    }
+}
