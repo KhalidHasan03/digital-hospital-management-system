@@ -29,7 +29,8 @@ class PharmacySaleController extends Controller
         $this->authorize('viewAny', PharmacySale::class);
 
         $q = PharmacySale::query()->with(['patient', 'doctor', 'invoice'])->latest();
-        if ($search = $request->string('q')->toString()) {
+        $search = trim((string) ($request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? ''));
+        if ($search !== '') {
             $q->where(function ($qq) use ($search) {
                 $qq->where('sale_no', 'like', "%{$search}%")
                     ->orWhereHas('patient', fn ($p) => $p->where('name', 'like', "%{$search}%")->orWhere('patient_no', 'like', "%{$search}%"));

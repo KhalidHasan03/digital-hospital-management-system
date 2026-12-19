@@ -13,15 +13,16 @@
             <div><strong>Outstanding invoices:</strong> {{ $outstandingCount }}</div>
             <div><strong>Total due:</strong> {{ number_format((float)$outstandingSum, 2) }}</div>
         </div>
-        <form method="GET" class="flex gap-2">
-            <input name="q" value="{{ $search }}" placeholder="Search invoice/patient" class="border rounded px-3 py-2 w-full" />
-            <select name="status" class="border rounded px-3 py-2">
+        <form method="GET" class="ui-card grid grid-cols-1 gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto_auto] sm:items-center">
+            <div class="relative min-w-0"><x-icons.search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" /><input name="q" value="{{ $search }}" placeholder="Search invoice or patient" class="ui-input h-10 pl-9 text-sm" /></div>
+            <div class="relative"><select name="status" class="ui-input ui-select-custom h-10 appearance-none pr-9 text-sm">
                 <option value="">All statuses</option>
                 @foreach(['issued','partially_paid','paid','void'] as $s)
                     <option value="{{$s}}" @selected($status===$s)>{{$s}}</option>
                 @endforeach
-            </select>
-            <button class="px-4 py-2 bg-gray-800 text-white rounded">Filter</button>
+            </select><x-icons.chevron-down class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" /></div>
+            <button class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800"><x-icons.search class="h-4 w-4" />Filter</button>
+            @if($search !== '' || $status !== '')<a href="{{ route('billing.invoices.index') }}" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-ink-200 px-4 text-sm font-semibold text-ink-600 hover:bg-canvas"><x-icons.close class="h-4 w-4" />Reset</a>@endif
         </form>
         <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
             <table class="min-w-full text-sm">
@@ -40,6 +41,7 @@
                         <td class="p-3"><a class="text-indigo-600" href="{{ route('billing.invoices.show',$inv) }}">View</a></td>
                     </tr>
                 @endforeach
+                @if($invoices->isEmpty())<tr><td colspan="9" class="p-5"><x-ui.empty-state title="No invoices found" description="Try changing the search term or invoice status." /></td></tr>@endif
                 </tbody>
             </table>
         </div>

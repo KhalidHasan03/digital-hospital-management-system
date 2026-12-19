@@ -30,7 +30,8 @@ class LabBillController extends Controller
     {
         $this->authorize('viewAny', LabBill::class);
         $q = LabBill::query()->with(['patient', 'doctor', 'invoice'])->where('lab_type', $labType)->latest();
-        if ($search = $request->string('q')->toString()) {
+        $search = trim((string) ($request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? ''));
+        if ($search !== '') {
             $q->where(function ($qq) use ($search) {
                 $qq->where('bill_no', 'like', "%{$search}%")->orWhereHas('patient', fn ($p) => $p->where('name', 'like', "%{$search}%")->orWhere('patient_no', 'like', "%{$search}%"));
             });

@@ -27,6 +27,43 @@
     table {
         @apply w-full;
     }
+
+    thead {
+        @apply bg-slate-50/80 text-[11px] uppercase tracking-wider text-ink-500;
+    }
+
+    th {
+        @apply border-b border-ink-200 font-semibold;
+    }
+
+    tbody tr {
+        @apply border-b border-ink-100 transition-colors;
+    }
+
+    tbody tr:hover {
+        @apply bg-brand-50/40;
+    }
+
+    input:not([type='checkbox']):not([type='radio']):not([type='file']),
+    select,
+    textarea {
+        @apply border-ink-200 bg-white text-ink-900 placeholder:text-ink-400 focus:border-brand-500 focus:ring-brand-500/30;
+    }
+
+    select:not([multiple]):not(.ui-select-custom) {
+        appearance: none;
+        padding-right: 2.25rem !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='%235f7075' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E") !important;
+        background-position: right 0.65rem center !important;
+        background-repeat: no-repeat !important;
+        background-size: 1rem !important;
+    }
+
+    input[aria-invalid='true'],
+    select[aria-invalid='true'],
+    textarea[aria-invalid='true'] {
+        @apply border-danger focus:border-danger focus:ring-danger/30;
+    }
 }
 
 @layer components {
@@ -48,6 +85,27 @@
 
     .tabular-nums {
         font-variant-numeric: tabular-nums;
+    }
+
+    .ui-select-custom {
+        background-image: none !important;
+    }
+
+    form[aria-busy='true'] button:not([type])[aria-busy='true']::after,
+    form[aria-busy='true'] button[type='submit'][aria-busy='true']::after {
+        content: '';
+        display: inline-block;
+        width: 0.875rem;
+        height: 0.875rem;
+        margin-left: 0.5rem;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 9999px;
+        animation: ui-spin 0.7s linear infinite;
+    }
+
+    @keyframes ui-spin {
+        to { transform: rotate(360deg); }
     }
 }
 

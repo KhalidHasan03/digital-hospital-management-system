@@ -30,10 +30,16 @@ class IpdAdmissionController extends Controller
         $this->authorize('viewAny', IpdAdmission::class);
 
         $q = IpdAdmission::query()->with(['patient', 'doctor', 'currentBedAllotment.bed'])->latest('admission_at');
-        if ($status = $request->string('status')->toString()) {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:admitted,discharged,cancelled'],
+        ]);
+        $status = $filters['status'] ?? '';
+        $search = trim((string) ($filters['q'] ?? ''));
+        if ($status !== '') {
             $q->where('status', $status);
         }
-        if ($search = $request->string('q')->toString()) {
+        if ($search !== '') {
             $q->where(function ($qq) use ($search) {
                 $qq->where('ipd_no', 'like', "%{$search}%")
                     ->orWhereHas('patient', fn ($p) => $p->where('name', 'like', "%{$search}%")->orWhere('patient_no', 'like', "%{$search}%"));

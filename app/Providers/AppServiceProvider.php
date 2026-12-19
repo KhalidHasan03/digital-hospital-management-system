@@ -38,6 +38,7 @@ use App\Policies\PaymentPolicy;
 use App\Policies\PharmacySalePolicy;
 use App\Support\BranchContext;
 use App\Support\Dashboard\WidgetRegistry;
+use App\Support\SettingsService;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -71,8 +72,9 @@ class AppServiceProvider extends ServiceProvider
 
         $widgets->register('dashboard.revenue_mtd', 'Revenue This Month', function () use ($dashboard) {
             $s = $dashboard()->summary();
+            $symbol = app(SettingsService::class)->get('currency_symbol', "\u{09F3}", app(BranchContext::class)->id());
 
-            return ['count' => '?3'.number_format((float) $s['net_revenue_mtd'], 2), 'items' => ['Refunds: ?3'.number_format((float) $s['refund_mtd'], 2)], 'link' => route('reports.income-by-module')];
+            return ['count' => $symbol.' '.number_format((float) $s['net_revenue_mtd'], 2), 'items' => ['Refunds: '.$symbol.' '.number_format((float) $s['refund_mtd'], 2)], 'link' => route('reports.income-by-module')];
         }, 'reports.view', 10);
 
         $widgets->register('dashboard.occupancy', 'Bed Occupancy', function () use ($dashboard) {
@@ -90,11 +92,13 @@ class AppServiceProvider extends ServiceProvider
         $widgets->register('dashboard.outstanding_dues', 'Outstanding Dues', function () use ($dashboard) {
             $s = $dashboard()->summary();
 
-            return ['count' => '?3'.number_format((float) $s['outstanding_sum'], 2), 'items' => ["Invoices: {$s['outstanding_count']}"], 'link' => route('reports.outstanding-dues')];
+            $symbol = app(SettingsService::class)->get('currency_symbol', "\u{09F3}", app(BranchContext::class)->id());
+
+            return ['count' => $symbol.' '.number_format((float) $s['outstanding_sum'], 2), 'items' => ['Invoices: '.(int) $s['outstanding_count']], 'link' => route('reports.outstanding-dues')];
         }, 'billing.view', 40);
 
         $widgets->register('pharmacy.low_stock', 'Low Stock Medicines', function () {
-            $items = Medicine::query()->where('is_active', true)
+            $lowStock = Medicine::query()->where('is_active', true)
                 ->withSum('batches as stock_on_hand', 'stock_qty')
                 ->withSum('batches as sold_on_hand', 'sold_qty')
                 ->get()
@@ -103,30 +107,32 @@ class AppServiceProvider extends ServiceProvider
                     $threshold = (int) ($m->reorder_level ?: $m->min_stock_level);
 
                     return $available <= $threshold;
-                })
-                ->take(5)
+                });
+            $items = $lowStock->take(5)
                 ->map(function ($m) {
                     $available = (float) ($m->stock_on_hand ?? 0) - (float) ($m->sold_on_hand ?? 0);
 
                     return $m->name.' ('.$available.')';
                 })->values()->all();
 
-            return ['count' => count($items), 'items' => $items, 'link' => route('pharmacy.alerts.index')];
+            return ['count' => $lowStock->count(), 'items' => $items, 'link' => route('pharmacy.alerts.index')];
         }, 'pharmacy.view', 50);
 
         $widgets->register('pharmacy.near_expiry', 'Near-Expiry Batches (30 days)', function () {
-            $batches = MedicineBatch::query()->with('medicine')
+            $query = MedicineBatch::query()
                 ->where('is_active', true)
                 ->whereNotNull('expiry_date')
                 ->whereDate('expiry_date', '>=', now()->toDateString())
                 ->whereDate('expiry_date', '<=', now()->addDays(30)->toDateString())
-                ->whereColumn('sold_qty', '<', 'stock_qty')
+                ->whereColumn('sold_qty', '<', 'stock_qty');
+            $count = (clone $query)->count();
+            $batches = $query->with('medicine')
                 ->orderBy('expiry_date')
                 ->limit(5)
                 ->get();
 
             return [
-                'count' => $batches->count(),
+                'count' => $count,
                 'items' => $batches->map(fn ($b) => ($b->medicine?->name ?? 'Medicine').' '.$b->batch_no.' exp '.optional($b->expiry_date)->format('Y-m-d'))->all(),
                 'link' => route('pharmacy.alerts.index'),
             ];
@@ -150,10 +156,12 @@ class AppServiceProvider extends ServiceProvider
                 ->join('staff', 'staff.id', '=', 'staff_attendances.staff_id')
                 ->leftJoin('model_has_roles', function ($join) {
                     $join->on('model_has_roles.model_id', '=', 'staff.user_id')
-                        ->where('model_has_roles.model_type', '=', User::class)
-                        ->where('model_has_roles.guard_name', '=', 'staff');
+                        ->where('model_has_roles.model_type', '=', User::class);
                 })
-                ->leftJoin('roles', 'roles.id', '=', 'model_has_roles.role_id')
+                ->leftJoin('roles', function ($join) {
+                    $join->on('roles.id', '=', 'model_has_roles.role_id')
+                        ->where('roles.guard_name', '=', 'staff');
+                })
                 ->whereDate('staff_attendances.attendance_date', $today)
                 ->selectRaw("COALESCE(roles.name, 'Unassigned') as role_name, staff_attendances.status as status, COUNT(*) as cnt")
                 ->groupBy('role_name', 'staff_attendances.status')

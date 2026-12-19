@@ -10,9 +10,10 @@
     <div class="py-6">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-4">
             @if(session('status'))<div class="p-3 bg-green-100 text-green-800 rounded">{{ session('status') }}</div>@endif
-            <form method="GET" class="flex gap-2">
-                <input name="q" value="{{ $search }}" placeholder="Search name/phone/patient no" class="border rounded px-3 py-2 w-full" />
-                <button class="px-4 py-2 bg-gray-800 text-white rounded">Search</button>
+            <form method="GET" class="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                <div class="relative min-w-0 flex-1"><x-icons.search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" /><input name="q" value="{{ $search }}" placeholder="Search name, phone, or patient number" class="ui-input h-10 pl-9 text-sm" /></div>
+                <button class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800"><x-icons.search class="h-4 w-4" />Search patients</button>
+                @if($search !== '')<a href="{{ route('patients.index') }}" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-ink-200 px-4 text-sm font-semibold text-ink-600 hover:bg-canvas"><x-icons.close class="h-4 w-4" />Reset filters</a>@endif
             </form>
             <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
                 <table class="min-w-full text-sm">
@@ -31,6 +32,7 @@
                             </td>
                         </tr>
                     @endforeach
+                    @if($patients->isEmpty())<tr><td colspan="6" class="p-5"><x-ui.empty-state title="No patients found" description="Try another name, phone number, or patient number." /></td></tr>@endif
                     </tbody>
                 </table>
             </div>

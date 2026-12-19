@@ -5,6 +5,7 @@
             <label>From <input type="date" name="from" value="{{ $from }}" class="rounded border-gray-300"></label>
             <label>To <input type="date" name="to" value="{{ $to }}" class="rounded border-gray-300"></label>
             <x-primary-button>Filter</x-primary-button>
+            @if(request()->filled('from') || request()->filled('to'))<a class="ui-link text-sm" href="{{ url()->current() }}">Reset filters</a>@endif
             <a class="underline text-indigo-600" href="{{ url()->current() }}?from={{ $from }}&to={{ $to }}&export=csv">CSV/Excel</a>
             <a class="underline text-indigo-600" href="{{ url()->current() }}?from={{ $from }}&to={{ $to }}&export=pdf">PDF</a>
             <a class="underline text-gray-600" href="{{ route('reports.index') }}">Back</a>

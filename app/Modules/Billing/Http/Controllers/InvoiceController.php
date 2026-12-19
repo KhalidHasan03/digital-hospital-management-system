@@ -29,10 +29,16 @@ class InvoiceController extends Controller
         $this->authorize('viewAny', Invoice::class);
 
         $q = Invoice::query()->with(['patient', 'bill'])->latest();
-        if ($status = $request->string('status')->toString()) {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:issued,partially_paid,paid,void'],
+        ]);
+        $status = $filters['status'] ?? '';
+        $search = trim((string) ($filters['q'] ?? ''));
+        if ($status !== '') {
             $q->where('status', $status);
         }
-        if ($search = $request->string('q')->toString()) {
+        if ($search !== '') {
             $q->where(function ($qq) use ($search) {
                 $qq->where('invoice_no', 'like', "%{$search}%")
                     ->orWhereHas('patient', fn ($p) => $p->where('name', 'like', "%{$search}%")->orWhere('patient_no', 'like', "%{$search}%"));

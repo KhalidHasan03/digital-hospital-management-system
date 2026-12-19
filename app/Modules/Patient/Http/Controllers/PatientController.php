@@ -30,7 +30,8 @@ class PatientController extends Controller
         $q = Patient::query()->with('tpaOrganization')->latest();
         $this->scopeToActiveBranch($q);
 
-        if ($search = $request->string('q')->toString()) {
+        $search = trim((string) ($request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? ''));
+        if ($search !== '') {
             $q->where(function ($qq) use ($search) {
                 $qq->where('name', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%")

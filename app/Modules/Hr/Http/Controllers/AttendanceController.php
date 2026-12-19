@@ -20,7 +20,8 @@ class AttendanceController extends Controller
     public function index(Request $request): View
     {
         abort_unless($this->branchContext->hasContext() || ! $this->branchContext->hasAnyActiveBranches(), 403);
-        $date = $request->input('date', now()->toDateString());
+        $filters = $request->validate(['date' => ['nullable', 'date_format:Y-m-d']]);
+        $date = $filters['date'] ?? now()->toDateString();
         $staff = $this->staffQuery()->get(['id', 'name', 'employee_no']);
         $attendances = StaffAttendance::query()->with('staff')->whereDate('attendance_date', $date)->orderBy('staff_id')->get();
         $rosters = DutyRoster::query()->with(['staff', 'shift'])->whereDate('roster_date', $date)->get();

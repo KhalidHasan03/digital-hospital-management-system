@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Branch\BranchSwitchController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QuickFindController;
 use App\Modules\Dashboard\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
@@ -11,6 +12,7 @@ Route::get('/', function () {
 
 Route::middleware(['auth:staff', 'verified'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/quick-find', QuickFindController::class)->middleware('throttle:60,1')->name('quick-find');
 
     Route::get('/branches/select', [BranchSwitchController::class, 'select'])->name('branches.select');
     Route::post('/branches/switch', [BranchSwitchController::class, 'switch'])->name('branches.switch');

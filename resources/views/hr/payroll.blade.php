@@ -23,7 +23,7 @@
             </form>
         </div>
         <div class="bg-white shadow-sm sm:rounded-lg p-6">
-            <form method="GET" class="flex gap-2 items-end mb-4"><div><label class="text-sm block">Month</label><input type="month" name="month" value="{{ $month }}" class="rounded border-gray-300" /></div><button class="px-4 py-2 bg-gray-800 text-white rounded">Filter</button></form>
+            <form method="GET" class="flex flex-wrap items-end gap-2 mb-4"><div><label class="text-sm block">Month</label><input type="month" name="month" value="{{ $month }}" class="rounded border-gray-300" /></div><button class="px-4 py-2 bg-gray-800 text-white rounded">Filter</button>@if(request()->filled('month'))<a href="{{ route('hr.payroll.index') }}" class="px-4 py-2 border rounded text-gray-600">Reset filters</a>@endif</form>
             <div class="overflow-x-auto"><table class="min-w-full text-sm"><thead class="bg-gray-50"><tr><th class="p-2 text-left">Staff</th><th class="p-2">Month</th><th class="p-2">Basic</th><th class="p-2">Allow</th><th class="p-2">Deduct</th><th class="p-2">Net</th><th class="p-2">Status</th><th class="p-2">Actions</th></tr></thead>
             <tbody>@forelse($payrolls as $p)<tr class="border-t"><td class="p-2">{{ $p->staff?->name }}</td><td class="p-2">{{ $p->month }}</td><td class="p-2">{{ number_format((float)$p->basic_salary,2) }}</td><td class="p-2">{{ number_format((float)$p->allowances,2) }}</td><td class="p-2">{{ number_format((float)$p->deductions,2) }}</td><td class="p-2 font-semibold">{{ number_format((float)$p->net_salary,2) }}</td><td class="p-2">{{ $p->status }}</td><td class="p-2 space-x-2">
                 <a class="text-indigo-600 underline" href="{{ route('hr.payroll.payslip', $p) }}">Payslip PDF</a>

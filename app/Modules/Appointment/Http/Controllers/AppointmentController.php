@@ -28,11 +28,15 @@ class AppointmentController extends Controller
     {
         $this->authorize('viewAny', Appointment::class);
 
+        $filters = $request->validate([
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'doctor_id' => ['nullable', 'integer', 'min:1'],
+        ]);
         $q = Appointment::query()->with(['patient', 'doctor', 'invoice'])->latest('appointment_date')->latest();
-        if ($date = $request->string('date')->toString()) {
+        if ($date = $filters['date'] ?? null) {
             $q->whereDate('appointment_date', $date);
         }
-        if ($doctor = $request->integer('doctor_id')) {
+        if ($doctor = (int) ($filters['doctor_id'] ?? 0)) {
             $q->where('doctor_id', $doctor);
         }
         $appointments = $q->paginate(20)->withQueryString();

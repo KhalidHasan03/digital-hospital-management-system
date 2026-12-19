@@ -25,6 +25,10 @@ php artisan migrate --seed
 
 The test configuration uses a separate MySQL database named `hms_test`; create it before running the test suite. SQLite remains available when explicitly selected, but is no longer the application default.
 
+## Quick Find
+
+The authenticated shell provides module navigation plus record search. Its JSON endpoint is `GET /quick-find?q={term}` (`quick-find` route name), protected by `auth:staff`, email verification, and a 60-requests-per-minute throttle. Results include only records available under the current branch context and the user's patient, billing, or IPD view permissions. Module suggestions are built from the same permission-gated sidebar routes.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

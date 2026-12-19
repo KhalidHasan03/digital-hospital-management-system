@@ -19,7 +19,8 @@ class PayrollController extends Controller
     public function index(Request $request): View
     {
         abort_unless($this->branchContext->hasContext() || ! $this->branchContext->hasAnyActiveBranches(), 403);
-        $month = $request->input('month', now()->format('Y-m'));
+        $filters = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
+        $month = $filters['month'] ?? now()->format('Y-m');
         $staff = $this->staffQuery()->get(['id', 'name', 'employee_no']);
         $payrolls = Payroll::query()->with('staff')->where('month', $month)->orderByDesc('id')->get();
 

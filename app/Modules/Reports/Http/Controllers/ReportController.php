@@ -7,6 +7,7 @@ use App\Modules\Reports\Services\ReportService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
 
@@ -110,13 +111,15 @@ class ReportController extends Controller
 
     private function range(Request $request): array
     {
-        $from = $request->input('from', now()->startOfMonth()->toDateString());
-        $to = $request->input('to', now()->toDateString());
-        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $from)) {
-            $from = now()->startOfMonth()->toDateString();
-        }
-        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $to)) {
-            $to = now()->toDateString();
+        $filters = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $from = $filters['from'] ?? now()->startOfMonth()->toDateString();
+        $to = $filters['to'] ?? now()->toDateString();
+
+        if ($from > $to) {
+            throw ValidationException::withMessages(['to' => 'The end date must be on or after the start date.']);
         }
 
         return [$from, $to];

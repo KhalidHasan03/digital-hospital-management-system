@@ -28,7 +28,7 @@
                     <label for="appointment-doctor" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-500">Doctor</label>
                     <div class="relative">
                         <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-400"><x-icons.users class="h-4 w-4" /></span>
-                        <select id="appointment-doctor" name="doctor_id" class="ui-input h-10 appearance-none rounded-lg pl-9 pr-10 text-sm">
+                        <select id="appointment-doctor" name="doctor_id" class="ui-input ui-select-custom h-10 appearance-none rounded-lg pl-9 pr-10 text-sm">
                             <option value="">All doctors</option>
                             @foreach($doctors as $d)
                                 <option value="{{ $d->id }}" @selected($doctor == $d->id)>{{ $d->name }}</option>

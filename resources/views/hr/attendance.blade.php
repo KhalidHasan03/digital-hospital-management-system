@@ -43,7 +43,7 @@
         </div>
 
         <div class="bg-white shadow-sm sm:rounded-lg p-6">
-            <form method="GET" class="flex gap-2 items-end mb-4"><div><label class="text-sm block">Date</label><input type="date" name="date" value="{{ $date }}" class="rounded border-gray-300" /></div><button class="px-4 py-2 bg-gray-800 text-white rounded">Filter</button></form>
+            <form method="GET" class="flex flex-wrap items-end gap-2 mb-4"><div><label class="text-sm block">Date</label><input type="date" name="date" value="{{ $date }}" class="rounded border-gray-300" /></div><button class="px-4 py-2 bg-gray-800 text-white rounded">Filter</button>@if(request()->filled('date'))<a href="{{ route('hr.attendance.index') }}" class="px-4 py-2 border rounded text-gray-600">Reset filters</a>@endif</form>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <h3 class="font-semibold mb-2">Attendance ({{ $date }})</h3>
