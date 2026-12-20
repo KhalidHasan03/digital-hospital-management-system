@@ -1,54 +1,166 @@
-<x-app-layout>
-    <x-slot name="header"><div class="flex justify-between items-center"><h2 class="font-semibold text-xl text-gray-800 leading-tight">Admission {{ $admission->ipd_no }}</h2><a href="{{ route('ipd.admissions.index') }}" class="text-indigo-600">Back</a></div></x-slot>
-    <div class="py-6"><div class="max-w-6xl mx-auto sm:px-6 lg:px-8 space-y-4">
-        @if(session('status'))<div class="p-3 bg-green-100 text-green-800 rounded">{{ session('status') }}</div>@endif
-        @if($errors->any())<div class="p-3 bg-red-100 text-red-800 rounded"><ul>@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
-        <div class="bg-white p-6 shadow-sm rounded grid grid-cols-2 gap-3 text-sm">
-            <div><strong>IPD No:</strong> {{ $admission->ipd_no }}</div><div><strong>Status:</strong> {{ $admission->status }}</div>
-            <div><strong>Patient:</strong> {{ $admission->patient?->name }} ({{ $admission->patient?->patient_no }})</div><div><strong>Doctor:</strong> {{ $admission->doctor?->name }}</div>
-            <div><strong>Case:</strong> {{ $admission->caseReference?->case_no ?? '-' }}</div><div><strong>Admission Type:</strong> {{ $admission->admission_type ?? '-' }}</div>
-            <div><strong>Admitted At:</strong> {{ optional($admission->admission_at)->format('Y-m-d H:i') }}</div><div><strong>Discharged At:</strong> {{ optional($admission->discharge_at)->format('Y-m-d H:i') ?? '-' }}</div>
-            <div class="col-span-2"><strong>Current Bed:</strong> {{ $admission->currentBedAllotment?->bed?->name ?? '-' }}</div>
-            <div class="col-span-2"><strong>Reason:</strong> {{ $admission->admission_reason }}</div>
-            <div class="col-span-2"><strong>Diagnosis:</strong> {{ $admission->diagnosis }}</div>
-            <div class="col-span-2"><strong>Discharge Summary:</strong> {{ $admission->discharge_summary }}</div>
-            <div class="col-span-2"><strong>Notes:</strong> {{ $admission->notes }}</div>
+﻿<x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <p class="ui-kicker">Inpatient</p>
+                <h2 class="mt-1 text-xl font-semibold text-ink-900">Admission {{ $admission->ipd_no }}</h2>
+                <p class="mt-1 text-sm text-ink-500">Admission record, bed history, transfer and discharge.</p>
+            </div>
+            <a href="{{ route('ipd.admissions.index') }}" class="ui-btn-secondary">Back to admissions</a>
+        </div>
+    </x-slot>
+
+    <div class="space-y-4">
+        @if(session('status'))
+            <x-ui.banner tone="success" dismissible>{{ session('status') }}</x-ui.banner>
+        @endif
+        @if($errors->any())
+            <x-ui.banner tone="danger" title="Please fix the following:">
+                <ul class="list-disc space-y-1 pl-5">
+                    @foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach
+                </ul>
+            </x-ui.banner>
+        @endif
+
+        <div class="ui-card">
+            <div class="ui-card-header">
+                <div>
+                    <p class="ui-kicker">Overview</p>
+                    <h3 class="text-base font-semibold text-ink-900">Admission details</h3>
+                </div>
+                <x-ui.status-pill :status="$admission->status" />
+            </div>
+            <div class="ui-card-body">
+                <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+                    <div><dt class="text-ink-500">IPD No</dt><dd class="mt-1 font-medium text-ink-900 tabular-nums">{{ $admission->ipd_no }}</dd></div>
+                    <div><dt class="text-ink-500">Status</dt><dd class="mt-1"><x-ui.status-pill :status="$admission->status" /></dd></div>
+                    <div><dt class="text-ink-500">Patient</dt><dd class="mt-1 font-medium text-ink-900">{{ $admission->patient?->name }} <span class="font-normal text-ink-500">({{ $admission->patient?->patient_no }})</span></dd></div>
+                    <div><dt class="text-ink-500">Doctor</dt><dd class="mt-1 text-ink-900">{{ $admission->doctor?->name ?? '—' }}</dd></div>
+                    <div><dt class="text-ink-500">Case</dt><dd class="mt-1 text-ink-900">{{ $admission->caseReference?->case_no ?? '—' }}</dd></div>
+                    <div><dt class="text-ink-500">Admission Type</dt><dd class="mt-1 text-ink-900">{{ $admission->admission_type ?? '—' }}</dd></div>
+                    <div><dt class="text-ink-500">Admitted At</dt><dd class="mt-1 text-ink-900 tabular-nums">{{ optional($admission->admission_at)->format('Y-m-d H:i') ?? '—' }}</dd></div>
+                    <div><dt class="text-ink-500">Discharged At</dt><dd class="mt-1 text-ink-900 tabular-nums">{{ optional($admission->discharge_at)->format('Y-m-d H:i') ?? '—' }}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-ink-500">Current Bed</dt><dd class="mt-1 text-ink-900">{{ $admission->currentBedAllotment?->bed?->name ?? '—' }}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-ink-500">Reason</dt><dd class="mt-1 whitespace-pre-line text-ink-900">{{ $admission->admission_reason ?: '—' }}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-ink-500">Diagnosis</dt><dd class="mt-1 whitespace-pre-line text-ink-900">{{ $admission->diagnosis ?: '—' }}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-ink-500">Discharge Summary</dt><dd class="mt-1 whitespace-pre-line text-ink-900">{{ $admission->discharge_summary ?: '—' }}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-ink-500">Notes</dt><dd class="mt-1 whitespace-pre-line text-ink-900">{{ $admission->notes ?: '—' }}</dd></div>
+                </dl>
+            </div>
         </div>
 
         @if($admission->status === 'admitted')
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
             @can('ipd.edit')
-            <div class="bg-white p-6 shadow-sm rounded">
-                <h3 class="font-semibold mb-3">Transfer Bed</h3>
-                <form method="POST" action="{{ route('ipd.admissions.transfer', $admission) }}" class="space-y-3">@csrf
-                    <label class="block">New Bed<select name="bed_id" class="border rounded w-full p-2" required><option value="">Select available bed</option>@foreach($beds as $b)<option value="{{$b->id}}">{{$b->name}}</option>@endforeach</select></label>
-                    <label class="block">Transfer At<input type="datetime-local" name="transfer_at" value="{{ now()->format('Y-m-d\TH:i') }}" class="border rounded w-full p-2"></label>
-                    <label class="block">Notes<input name="notes" class="border rounded w-full p-2"></label>
-                    <button class="px-4 py-2 bg-amber-600 text-white rounded">Transfer</button>
-                </form>
+            <div class="ui-card">
+                <div class="ui-card-header">
+                    <div>
+                        <p class="ui-kicker">Bed management</p>
+                        <h3 class="text-base font-semibold text-ink-900">Transfer Bed</h3>
+                    </div>
+                </div>
+                <div class="ui-card-body">
+                    <form method="POST" action="{{ route('ipd.admissions.transfer', $admission) }}" class="space-y-4">
+                        @csrf
+                        <div>
+                            <label class="ui-label" for="transfer_bed_id">New Bed</label>
+                            <select name="bed_id" id="transfer_bed_id" class="ui-input mt-1" required>
+                                <option value="">Select available bed</option>
+                                @foreach($beds as $b)
+                                    <option value="{{$b->id}}">{{$b->name}}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="ui-label" for="transfer_at">Transfer At</label>
+                            <input type="datetime-local" name="transfer_at" id="transfer_at" value="{{ now()->format('Y-m-d\TH:i') }}" class="ui-input mt-1">
+                        </div>
+                        <div>
+                            <label class="ui-label" for="transfer_notes">Notes</label>
+                            <input name="notes" id="transfer_notes" class="ui-input mt-1">
+                        </div>
+                        <button class="ui-btn-primary bg-warning text-white hover:bg-amber-600 focus:ring-warning/30">Transfer</button>
+                    </form>
+                </div>
             </div>
-            <div class="bg-white p-6 shadow-sm rounded">
-                <h3 class="font-semibold mb-3">Discharge</h3>
-                <form method="POST" action="{{ route('ipd.admissions.discharge', $admission) }}" class="space-y-3">@csrf
-                    <label class="block">Discharge At<input type="datetime-local" name="discharge_at" value="{{ now()->format('Y-m-d\TH:i') }}" class="border rounded w-full p-2"></label>
-                    <label class="block">Discharge Summary<textarea name="discharge_summary" class="border rounded w-full p-2">{{ old('discharge_summary') }}</textarea></label>
-                    <label class="block">Notes<textarea name="notes" class="border rounded w-full p-2">{{ old('notes') }}</textarea></label>
-                    <label class="block"><input type="checkbox" name="mark_deceased" value="1" class="mr-1" /> Mark deceased (creates death record)</label>
-                    <button class="px-4 py-2 bg-red-600 text-white rounded" onclick="return confirm('Discharge this patient?')">Discharge</button>
-                </form>
+
+            <div class="ui-card">
+                <div class="ui-card-header">
+                    <div>
+                        <p class="ui-kicker">Discharge</p>
+                        <h3 class="text-base font-semibold text-ink-900">Discharge patient</h3>
+                    </div>
+                </div>
+                <div class="ui-card-body">
+                    <form method="POST" action="{{ route('ipd.admissions.discharge', $admission) }}" class="space-y-4">
+                        @csrf
+                        <div>
+                            <label class="ui-label" for="discharge_at">Discharge At</label>
+                            <input type="datetime-local" name="discharge_at" id="discharge_at" value="{{ now()->format('Y-m-d\TH:i') }}" class="ui-input mt-1">
+                        </div>
+                        <div>
+                            <label class="ui-label" for="discharge_summary">Discharge Summary</label>
+                            <textarea name="discharge_summary" id="discharge_summary" rows="2" class="ui-input mt-1">{{ old('discharge_summary') }}</textarea>
+                        </div>
+                        <div>
+                            <label class="ui-label" for="discharge_notes">Notes</label>
+                            <textarea name="notes" id="discharge_notes" rows="2" class="ui-input mt-1">{{ old('notes') }}</textarea>
+                        </div>
+                        <label class="flex items-center gap-2 text-sm text-ink-700">
+                            <input type="checkbox" name="mark_deceased" value="1" class="rounded border-ink-300 text-brand-700 focus:ring-brand-500/25" />
+                            <span>Mark deceased (creates death record)</span>
+                        </label>
+                        <button class="ui-btn-danger" onclick="return confirm('Discharge this patient?')">Discharge</button>
+                    </form>
+                </div>
             </div>
             @endcan
         </div>
         @endif
 
-        <div class="bg-white p-6 shadow-sm rounded">
-            <h3 class="font-semibold mb-3">Bed Allotment History</h3>
-            <div class="overflow-x-auto">
-                <table class="min-w-full text-sm"><thead><tr class="border-b text-left"><th class="p-2">Bed</th><th class="p-2">From</th><th class="p-2">To</th><th class="p-2">Active</th><th class="p-2">Notes</th></tr></thead>
-                <tbody>@foreach($admission->bedAllotments()->with('bed')->orderByDesc('allotted_from')->get() as $ba)
-                    <tr class="border-b"><td class="p-2">{{ $ba->bed?->name }}</td><td class="p-2">{{ optional($ba->allotted_from)->format('Y-m-d H:i') }}</td><td class="p-2">{{ optional($ba->allotted_to)->format('Y-m-d H:i') ?? '-' }}</td><td class="p-2">{{ $ba->is_active ? 'Yes' : 'No' }}</td><td class="p-2">{{ $ba->notes }}</td></tr>
-                @endforeach</tbody></table>
+        <div class="ui-card overflow-hidden">
+            <div class="ui-card-header">
+                <div>
+                    <p class="ui-kicker">History</p>
+                    <h3 class="text-base font-semibold text-ink-900">Bed Allotment History</h3>
+                </div>
+            </div>
+            <div class="ui-table-wrap">
+                <table class="ui-table">
+                    <thead>
+                        <tr>
+                            <th class="ui-th">Bed</th>
+                            <th class="ui-th">From</th>
+                            <th class="ui-th">To</th>
+                            <th class="ui-th">Active</th>
+                            <th class="ui-th">Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($admission->bedAllotments()->with('bed')->orderByDesc('allotted_from')->get() as $ba)
+                            <tr>
+                                <td class="ui-td font-medium text-ink-900">{{ $ba->bed?->name ?? '—' }}</td>
+                                <td class="ui-td tabular-nums text-ink-500">{{ optional($ba->allotted_from)->format('Y-m-d H:i') ?? '—' }}</td>
+                                <td class="ui-td tabular-nums text-ink-500">{{ optional($ba->allotted_to)->format('Y-m-d H:i') ?? '—' }}</td>
+                                <td class="ui-td">
+                                    @if($ba->is_active)
+                                        <x-ui.status-pill status="active" label="Yes" />
+                                    @else
+                                        <x-ui.status-pill status="inactive" label="No" />
+                                    @endif
+                                </td>
+                                <td class="ui-td">{{ $ba->notes ?: '—' }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="px-4 py-8">
+                                    <x-ui.empty-state title="No bed allotments" description="Bed allotment history will appear here." />
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
-    </div></div>
+    </div>
 </x-app-layout>

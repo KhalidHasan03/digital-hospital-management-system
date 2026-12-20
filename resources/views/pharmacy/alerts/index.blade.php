@@ -1,27 +1,131 @@
-<x-app-layout>
-    <x-slot name="header"><div class="flex justify-between items-center"><h2 class="font-semibold text-xl text-gray-800 leading-tight">Pharmacy Stock Alerts</h2><a href="{{ route('pharmacy.medicines.index') }}" class="text-indigo-600">Medicines</a></div></x-slot>
-    <div class="py-6"><div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-        <div class="bg-white shadow-sm rounded p-4 overflow-x-auto">
-            <h3 class="font-semibold mb-3 text-red-700">Low Stock / Reorder</h3>
-            <table class="min-w-full text-sm"><thead><tr class="border-b text-left"><th class="p-2">Medicine</th><th class="p-2">Available</th><th class="p-2">Min</th><th class="p-2">Reorder</th></tr></thead>
-            <tbody>@forelse($lowStock as $m)
-                @php $avail = (float)($m->stock_on_hand ?? 0) - (float)($m->sold_on_hand ?? 0); @endphp
-                <tr class="border-b"><td class="p-2"><a class="text-indigo-600" href="{{ route('pharmacy.medicines.show',$m) }}">{{ $m->name }}</a></td><td class="p-2 text-red-700 font-semibold">{{ number_format($avail,2) }}</td><td class="p-2">{{ $m->min_stock_level }}</td><td class="p-2">{{ $m->reorder_level }}</td></tr>
-            @empty<tr><td class="p-2 text-gray-500" colspan="4">No low-stock medicines.</td></tr>@endforelse</tbody></table>
+﻿<x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <p class="ui-kicker">Pharmacy</p>
+                <h2 class="mt-1 text-xl font-semibold text-ink-900">Stock Alerts</h2>
+                <p class="mt-1 text-sm text-ink-500">Monitor low stock, near-expiry, and expired batches.</p>
+            </div>
+            <a href="{{ route('pharmacy.medicines.index') }}" class="ui-btn-secondary">Medicines</a>
         </div>
-        <div class="bg-white shadow-sm rounded p-4 overflow-x-auto">
-            <h3 class="font-semibold mb-3 text-amber-700">Near Expiry (next 30 days)</h3>
-            <table class="min-w-full text-sm"><thead><tr class="border-b text-left"><th class="p-2">Medicine</th><th class="p-2">Batch</th><th class="p-2">Expiry</th><th class="p-2">Available</th></tr></thead>
-            <tbody>@forelse($nearExpiry as $b)
-                <tr class="border-b"><td class="p-2">{{ $b->medicine?->name }}</td><td class="p-2">{{ $b->batch_no }}</td><td class="p-2">{{ optional($b->expiry_date)->format('Y-m-d') }}</td><td class="p-2">{{ number_format((float)$b->stock_qty - (float)$b->sold_qty,2) }}</td></tr>
-            @empty<tr><td class="p-2 text-gray-500" colspan="4">No near-expiry batches.</td></tr>@endforelse</tbody></table>
+    </x-slot>
+
+    <div class="space-y-4">
+        <div class="ui-card overflow-hidden">
+            <div class="ui-card-header">
+                <div>
+                    <p class="ui-kicker text-danger">Action needed</p>
+                    <h3 class="text-base font-semibold text-ink-900">Low stock / reorder</h3>
+                </div>
+                <span class="ui-pill ui-pill-danger tabular-nums">{{ $lowStock->count() }} items</span>
+            </div>
+            <div class="ui-table-wrap">
+                <table class="ui-table">
+                    <thead>
+                        <tr>
+                            <th class="ui-th">Medicine</th>
+                            <th class="ui-th text-right">Available</th>
+                            <th class="ui-th text-right">Min</th>
+                            <th class="ui-th text-right">Reorder</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($lowStock as $m)
+                            @php $avail = (float)($m->stock_on_hand ?? 0) - (float)($m->sold_on_hand ?? 0); @endphp
+                            <tr>
+                                <td class="ui-td font-medium text-ink-900">
+                                    <a class="ui-link" href="{{ route('pharmacy.medicines.show',$m) }}">{{ $m->name }}</a>
+                                </td>
+                                <td class="ui-td-num text-danger">{{ number_format($avail,2) }}</td>
+                                <td class="ui-td-num text-ink-500">{{ $m->min_stock_level }}</td>
+                                <td class="ui-td-num text-ink-500">{{ $m->reorder_level }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-4 py-8">
+                                    <x-ui.empty-state title="No low-stock medicines" description="All tracked medicines are above their reorder thresholds." />
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
-        <div class="bg-white shadow-sm rounded p-4 overflow-x-auto">
-            <h3 class="font-semibold mb-3 text-gray-700">Expired (still in stock)</h3>
-            <table class="min-w-full text-sm"><thead><tr class="border-b text-left"><th class="p-2">Medicine</th><th class="p-2">Batch</th><th class="p-2">Expiry</th><th class="p-2">Available</th></tr></thead>
-            <tbody>@forelse($expired as $b)
-                <tr class="border-b"><td class="p-2">{{ $b->medicine?->name }}</td><td class="p-2">{{ $b->batch_no }}</td><td class="p-2">{{ optional($b->expiry_date)->format('Y-m-d') }}</td><td class="p-2">{{ number_format((float)$b->stock_qty - (float)$b->sold_qty,2) }}</td></tr>
-            @empty<tr><td class="p-2 text-gray-500" colspan="4">No expired stock.</td></tr>@endforelse</tbody></table>
+
+        <div class="ui-card overflow-hidden">
+            <div class="ui-card-header">
+                <div>
+                    <p class="ui-kicker text-warning">Expiring soon</p>
+                    <h3 class="text-base font-semibold text-ink-900">Near expiry (next 30 days)</h3>
+                </div>
+                <span class="ui-pill ui-pill-warning tabular-nums">{{ $nearExpiry->count() }} batches</span>
+            </div>
+            <div class="ui-table-wrap">
+                <table class="ui-table">
+                    <thead>
+                        <tr>
+                            <th class="ui-th">Medicine</th>
+                            <th class="ui-th">Batch</th>
+                            <th class="ui-th">Expiry</th>
+                            <th class="ui-th text-right">Available</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($nearExpiry as $b)
+                            <tr>
+                                <td class="ui-td font-medium text-ink-900">{{ $b->medicine?->name ?? '—' }}</td>
+                                <td class="ui-td tabular-nums">{{ $b->batch_no ?? '—' }}</td>
+                                <td class="ui-td tabular-nums text-warning">{{ optional($b->expiry_date)->format('Y-m-d') ?? '—' }}</td>
+                                <td class="ui-td-num">{{ number_format((float)$b->stock_qty - (float)$b->sold_qty,2) }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-4 py-8">
+                                    <x-ui.empty-state title="No near-expiry batches" description="No batches are expiring in the next 30 days." />
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
-    </div></div>
+
+        <div class="ui-card overflow-hidden">
+            <div class="ui-card-header">
+                <div>
+                    <p class="ui-kicker text-ink-500">Expired</p>
+                    <h3 class="text-base font-semibold text-ink-900">Expired (still in stock)</h3>
+                </div>
+                <span class="ui-pill ui-pill-neutral tabular-nums">{{ $expired->count() }} batches</span>
+            </div>
+            <div class="ui-table-wrap">
+                <table class="ui-table">
+                    <thead>
+                        <tr>
+                            <th class="ui-th">Medicine</th>
+                            <th class="ui-th">Batch</th>
+                            <th class="ui-th">Expiry</th>
+                            <th class="ui-th text-right">Available</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($expired as $b)
+                            <tr>
+                                <td class="ui-td font-medium text-ink-900">{{ $b->medicine?->name ?? '—' }}</td>
+                                <td class="ui-td tabular-nums">{{ $b->batch_no ?? '—' }}</td>
+                                <td class="ui-td"><x-ui.status-pill status="expired" :label="optional($b->expiry_date)->format('Y-m-d') ?? '—'" /></td>
+                                <td class="ui-td-num">{{ number_format((float)$b->stock_qty - (float)$b->sold_qty,2) }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="px-4 py-8">
+                                    <x-ui.empty-state title="No expired stock" description="No expired batches are currently in stock." />
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </x-app-layout>

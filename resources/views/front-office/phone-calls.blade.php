@@ -1,30 +1,93 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-xl text-gray-800 leading-tight">Front Office - Phone Call Log</h2></x-slot>
-    <div class="py-6"><div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-4">
-        <div class="bg-white shadow-sm sm:rounded-lg p-4 text-sm space-x-4">
-            <a class="text-indigo-600 underline" href="{{ route('front-office.visitors.index') }}">Visitors</a>
-            <a class="text-indigo-600 underline font-semibold" href="{{ route('front-office.phone-calls.index') }}">Phone Calls</a>
-            <a class="text-indigo-600 underline" href="{{ route('front-office.postal.index') }}">Postal</a>
-            <a class="text-indigo-600 underline" href="{{ route('front-office.complaints.index') }}">Complaints</a>
+    <x-slot name="header">
+        <div class="min-w-0">
+            <p class="ui-kicker">Front Office</p>
+            <h1 class="mt-1 text-xl font-semibold tracking-tight text-ink-900 sm:text-2xl">Phone Call Log</h1>
+            <p class="mt-1 text-sm text-ink-500">Record incoming and outgoing calls with their outcome.</p>
         </div>
-        @if(session('status'))<div class="bg-green-50 text-green-800 p-3 rounded">{{ session('status') }}</div>@endif
-        @if($errors->any())<div class="bg-red-50 text-red-800 p-3 rounded text-sm">{{ $errors->first() }}</div>@endif
-        <div class="bg-white shadow-sm sm:rounded-lg p-6">
-            <form method="POST" action="{{ route('front-office.phone-calls.store') }}" class="grid grid-cols-1 md:grid-cols-4 gap-3">@csrf
-                <input name="name" placeholder="Name" class="rounded border-gray-300" />
-                <input name="phone" placeholder="Phone" class="rounded border-gray-300" />
-                <input type="date" name="call_date" value="{{ now()->toDateString() }}" class="rounded border-gray-300" required />
-                <select name="call_type" class="rounded border-gray-300" required><option value="incoming">Incoming</option><option value="outgoing">Outgoing</option></select>
-                <input name="duration" placeholder="Duration" class="rounded border-gray-300" />
-                <input name="subject" placeholder="Subject" class="rounded border-gray-300 md:col-span-2" />
-                <input name="note" placeholder="Note" class="rounded border-gray-300" />
-                <div class="md:col-span-4"><button class="px-4 py-2 bg-indigo-600 text-white rounded">Save</button></div>
-            </form>
+    </x-slot>
+
+    <div class="py-6">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-4">
+            <div class="ui-card p-2">
+                <div class="flex flex-wrap gap-2">
+                    <a href="{{ route('front-office.visitors.index') }}" class="inline-flex items-center rounded-lg px-4 py-2 text-sm font-semibold {{ request()->routeIs('front-office.visitors.*') ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-200' : 'text-ink-600 hover:bg-slate-50' }}">Visitors</a>
+                    <a href="{{ route('front-office.phone-calls.index') }}" class="inline-flex items-center rounded-lg px-4 py-2 text-sm font-semibold {{ request()->routeIs('front-office.phone-calls.*') ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-200' : 'text-ink-600 hover:bg-slate-50' }}">Phone Calls</a>
+                    <a href="{{ route('front-office.postal.index') }}" class="inline-flex items-center rounded-lg px-4 py-2 text-sm font-semibold {{ request()->routeIs('front-office.postal.*') ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-200' : 'text-ink-600 hover:bg-slate-50' }}">Postal</a>
+                    <a href="{{ route('front-office.complaints.index') }}" class="inline-flex items-center rounded-lg px-4 py-2 text-sm font-semibold {{ request()->routeIs('front-office.complaints.*') ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-200' : 'text-ink-600 hover:bg-slate-50' }}">Complaints</a>
+                </div>
+            </div>
+
+            @if(session('status'))
+                <x-ui.banner tone="success">{{ session('status') }}</x-ui.banner>
+            @endif
+            @if($errors->any())
+                <x-ui.banner tone="danger">{{ $errors->first() }}</x-ui.banner>
+            @endif
+
+            <div class="ui-card">
+                <div class="ui-card-header">
+                    <div>
+                        <h2 class="text-base font-semibold text-ink-900">New call</h2>
+                        <p class="mt-1 text-sm text-ink-500">Add a call to the front-office log.</p>
+                    </div>
+                </div>
+                <div class="ui-card-body">
+                    <form method="POST" action="{{ route('front-office.phone-calls.store') }}" class="grid grid-cols-1 gap-3 md:grid-cols-4">@csrf
+                        <input name="name" placeholder="Name" class="ui-input h-10 text-sm">
+                        <input name="phone" placeholder="Phone" class="ui-input h-10 text-sm tabular-nums">
+                        <input type="date" name="call_date" value="{{ now()->toDateString() }}" class="ui-input h-10 text-sm" required>
+                        <select name="call_type" class="ui-input ui-select-custom h-10 appearance-none pr-10 text-sm" required><option value="incoming">Incoming</option><option value="outgoing">Outgoing</option></select>
+                        <input name="duration" placeholder="Duration" class="ui-input h-10 text-sm">
+                        <input name="subject" placeholder="Subject" class="ui-input h-10 text-sm md:col-span-2">
+                        <input name="note" placeholder="Note" class="ui-input h-10 text-sm">
+                        <div class="md:col-span-4"><button type="submit" class="ui-btn-primary">Save</button></div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="ui-card overflow-hidden">
+                <div class="ui-card-header">
+                    <div>
+                        <h2 class="text-base font-semibold text-ink-900">Call history</h2>
+                        <p class="mt-1 text-sm text-ink-500">Logged calls in the active branch.</p>
+                    </div>
+                    <span class="ui-pill ui-pill-neutral tabular-nums">{{ $logs->total() }}</span>
+                </div>
+                <div class="ui-table-wrap">
+                    <table class="ui-table min-w-[860px]">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="ui-th">Date</th>
+                                <th scope="col" class="ui-th">Type</th>
+                                <th scope="col" class="ui-th">Name</th>
+                                <th scope="col" class="ui-th">Phone</th>
+                                <th scope="col" class="ui-th">Subject</th>
+                                <th scope="col" class="ui-th">Note</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-ink-100 bg-white">
+                            @forelse($logs as $log)
+                                <tr class="hover:bg-slate-50/70">
+                                    <td class="ui-td whitespace-nowrap tabular-nums">{{ $log->call_date?->format('Y-m-d') }}</td>
+                                    <td class="ui-td"><x-ui.status-pill status="info" :label="$log->call_type" /></td>
+                                    <td class="ui-td font-medium text-ink-900">{{ $log->name }}</td>
+                                    <td class="ui-td whitespace-nowrap tabular-nums">{{ $log->phone }}</td>
+                                    <td class="ui-td">{{ $log->subject }}</td>
+                                    <td class="ui-td text-ink-600">{{ $log->note }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="px-5 py-10">
+                                        <x-ui.empty-state title="No call logs" description="Calls recorded at the front office will appear here." />
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <div class="border-t border-ink-200 px-4 py-3">{{ $logs->links() }}</div>
+            </div>
         </div>
-        <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
-            <table class="min-w-full text-sm"><thead class="bg-gray-50"><tr><th class="p-3 text-left">Date</th><th class="p-3 text-left">Type</th><th class="p-3 text-left">Name</th><th class="p-3 text-left">Phone</th><th class="p-3 text-left">Subject</th><th class="p-3">Note</th></tr></thead>
-            <tbody>@forelse($logs as $log)<tr class="border-t"><td class="p-3">{{ $log->call_date?->format('Y-m-d') }}</td><td class="p-3">{{ $log->call_type }}</td><td class="p-3">{{ $log->name }}</td><td class="p-3">{{ $log->phone }}</td><td class="p-3">{{ $log->subject }}</td><td class="p-3">{{ $log->note }}</td></tr>@empty<tr><td class="p-4" colspan="6">No call logs.</td></tr>@endforelse</tbody></table>
-        </div>
-        <div>{{ $logs->links() }}</div>
-    </div></div>
+    </div>
 </x-app-layout>

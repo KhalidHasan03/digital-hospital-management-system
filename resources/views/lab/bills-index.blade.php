@@ -1,11 +1,89 @@
-<x-app-layout>
-    <x-slot name="header"><div class="flex justify-between items-center"><h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ ucfirst($labType) }} Bills</h2><div class="flex gap-2"><a href="{{ route($labType.'.tests.index') }}" class="px-3 py-2 bg-gray-700 text-white rounded">Tests</a>@can($labType.'.add')<a href="{{ route($labType.'.bills.create') }}" class="px-3 py-2 bg-indigo-600 text-white rounded">New Bill</a>@endcan</div></div></x-slot>
-    <div class="py-6"><div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-4">
-        @if(session('status'))<div class="p-3 bg-green-100 text-green-800 rounded">{{ session('status') }}</div>@endif
-        <form method="GET" class="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center"><div class="relative min-w-0 flex-1"><x-icons.search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" /><input name="q" value="{{ $search }}" placeholder="Bill number or patient" class="ui-input h-10 pl-9 text-sm"></div><button class="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800"><x-icons.search class="h-4 w-4" />Search bills</button>@if($search !== '')<a href="{{ route($labType.'.bills.index') }}" class="inline-flex h-10 items-center justify-center rounded-lg border border-ink-200 px-4 text-sm font-semibold text-ink-600 hover:bg-canvas">Reset</a>@endif</form>
-        <div class="bg-white shadow-sm rounded overflow-x-auto"><table class="min-w-full text-sm"><thead><tr class="border-b text-left"><th class="p-3">Bill No</th><th class="p-3">Date</th><th class="p-3">Patient</th><th class="p-3">Doctor</th><th class="p-3">Net</th><th class="p-3">Status</th><th class="p-3">Invoice</th><th class="p-3"></th></tr></thead>
-        <tbody>@foreach($bills as $b)<tr class="border-b"><td class="p-3">{{ $b->bill_no }}</td><td class="p-3">{{ optional($b->bill_date)->format('Y-m-d') }}</td><td class="p-3">{{ $b->patient?->name }}</td><td class="p-3">{{ $b->doctor?->name ?? '-' }}</td><td class="p-3">{{ number_format((float)$b->net_amount,2) }}</td><td class="p-3">{{ $b->status }}</td><td class="p-3">{{ $b->invoice?->invoice_no ?? '-' }}</td><td class="p-3"><a class="text-indigo-600" href="{{ route($labType.'.bills.show',$b) }}">View</a></td></tr>@endforeach
-        @if($bills->isEmpty())<tr><td colspan="8" class="p-5"><x-ui.empty-state title="No bills found" description="Try another bill number or patient." /></td></tr>@endif</tbody></table></div>
-        {{ $bills->links() }}
-    </div></div>
+﻿<x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <p class="ui-kicker">Laboratory</p>
+                <h2 class="mt-1 text-xl font-semibold text-ink-900">{{ ucfirst($labType) }} Bills</h2>
+                <p class="mt-1 text-sm text-ink-500">Track lab billing, reports, and linked invoices.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route($labType.'.tests.index') }}" class="ui-btn-secondary">Tests</a>
+                @can($labType.'.add')
+                    <a href="{{ route($labType.'.bills.create') }}" class="ui-btn-primary">New Bill</a>
+                @endcan
+            </div>
+        </div>
+    </x-slot>
+
+    <div class="space-y-4">
+        @if(session('status'))
+            <x-ui.banner tone="success" dismissible>{{ session('status') }}</x-ui.banner>
+        @endif
+
+        <form method="GET" class="ui-card flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
+            <div class="min-w-0 flex-1">
+                <label class="ui-label" for="bill-q">Search</label>
+                <div class="relative mt-1">
+                    <x-icons.search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+                    <input id="bill-q" name="q" value="{{ $search }}" placeholder="Bill number or patient" class="ui-input h-10 pl-9 text-sm">
+                </div>
+            </div>
+            <button class="ui-btn-primary h-10">
+                <x-icons.search class="h-4 w-4" />
+                Search bills
+            </button>
+            @if($search !== '')
+                <a href="{{ route($labType.'.bills.index') }}" class="ui-btn-secondary h-10">Reset</a>
+            @endif
+        </form>
+
+        <div class="ui-card overflow-hidden">
+            <div class="ui-card-header">
+                <div>
+                    <p class="ui-kicker">Bills</p>
+                    <h3 class="text-base font-semibold text-ink-900">Recent {{ $labType }} bills</h3>
+                </div>
+                <p class="text-sm text-ink-500 tabular-nums">{{ $bills->total() }} total</p>
+            </div>
+            <div class="ui-table-wrap">
+                <table class="ui-table">
+                    <thead>
+                        <tr>
+                            <th class="ui-th">Bill No</th>
+                            <th class="ui-th">Date</th>
+                            <th class="ui-th">Patient</th>
+                            <th class="ui-th">Doctor</th>
+                            <th class="ui-th text-right">Net</th>
+                            <th class="ui-th">Status</th>
+                            <th class="ui-th">Invoice</th>
+                            <th class="ui-th text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($bills as $b)
+                            <tr>
+                                <td class="ui-td font-medium text-ink-900 tabular-nums">{{ $b->bill_no }}</td>
+                                <td class="ui-td tabular-nums text-ink-500">{{ optional($b->bill_date)->format('Y-m-d') ?? '—' }}</td>
+                                <td class="ui-td">{{ $b->patient?->name ?? '—' }}</td>
+                                <td class="ui-td">{{ $b->doctor?->name ?? '—' }}</td>
+                                <td class="ui-td-num">{{ number_format((float)$b->net_amount,2) }}</td>
+                                <td class="ui-td"><x-ui.status-pill :status="$b->status" /></td>
+                                <td class="ui-td tabular-nums text-ink-500">{{ $b->invoice?->invoice_no ?? '—' }}</td>
+                                <td class="ui-td text-right"><a class="ui-link font-medium" href="{{ route($labType.'.bills.show',$b) }}">View</a></td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="8" class="px-4 py-8">
+                                    <x-ui.empty-state title="No bills found" description="Try another bill number or patient." />
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            @if($bills->hasPages())
+                <div class="border-t border-ink-200 px-4 py-3">{{ $bills->links() }}</div>
+            @endif
+        </div>
+    </div>
 </x-app-layout>

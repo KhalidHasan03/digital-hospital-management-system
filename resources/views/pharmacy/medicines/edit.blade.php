@@ -1,19 +1,86 @@
-<x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-xl text-gray-800 leading-tight">Edit Medicine</h2></x-slot>
-    <div class="py-6"><div class="max-w-3xl mx-auto sm:px-6 lg:px-8"><div class="bg-white p-6 shadow-sm rounded">
-        @if($errors->any())<div class="mb-4 p-3 bg-red-100 text-red-800 rounded"><ul>@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
-        <form method="POST" action="{{ route('pharmacy.medicines.update',$medicine) }}" class="grid grid-cols-2 gap-4">@csrf @method('PUT')
-            <label class="col-span-2">Name*<input name="name" value="{{ old('name',$medicine->name) }}" class="border rounded w-full p-2" required></label>
-            <label>Category<select name="medicine_category_id" class="border rounded w-full p-2"><option value="">-</option>@foreach($categories as $c)<option value="{{$c->id}}" @selected(old('medicine_category_id',$medicine->medicine_category_id)==$c->id)>{{$c->name}}</option>@endforeach</select></label>
-            <label>Company<select name="medicine_company_id" class="border rounded w-full p-2"><option value="">-</option>@foreach($companies as $c)<option value="{{$c->id}}" @selected(old('medicine_company_id',$medicine->medicine_company_id)==$c->id)>{{$c->name}}</option>@endforeach</select></label>
-            <label>Generic Name<input name="generic_name" value="{{ old('generic_name',$medicine->generic_name) }}" class="border rounded w-full p-2"></label>
-            <label>Unit<input name="unit" value="{{ old('unit',$medicine->unit) }}" class="border rounded w-full p-2"></label>
-            <label>Selling Price*<input type="number" step="0.01" min="0" name="selling_price" value="{{ old('selling_price',$medicine->selling_price) }}" class="border rounded w-full p-2" required></label>
-            <label>Tax %<input type="number" step="0.01" min="0" name="tax_percent" value="{{ old('tax_percent',$medicine->tax_percent) }}" class="border rounded w-full p-2"></label>
-            <label>Min Stock Level<input type="number" min="0" name="min_stock_level" value="{{ old('min_stock_level',$medicine->min_stock_level) }}" class="border rounded w-full p-2"></label>
-            <label>Reorder Level<input type="number" min="0" name="reorder_level" value="{{ old('reorder_level',$medicine->reorder_level) }}" class="border rounded w-full p-2"></label>
-            <label class="flex items-center gap-2"><input type="checkbox" name="is_active" value="1" @checked(old('is_active',$medicine->is_active))> Active</label>
-            <div class="col-span-2"><button class="px-4 py-2 bg-indigo-600 text-white rounded">Update</button></div>
-        </form>
-    </div></div></div>
+﻿<x-app-layout>
+    <x-slot name="header">
+        <div>
+            <p class="ui-kicker">Pharmacy</p>
+            <h2 class="mt-1 text-xl font-semibold text-ink-900">Edit Medicine</h2>
+            <p class="mt-1 text-sm text-ink-500">Update medicine details, pricing, and thresholds.</p>
+        </div>
+    </x-slot>
+
+    <div class="max-w-4xl">
+        <div class="ui-card">
+            <div class="ui-card-header">
+                <div>
+                    <p class="ui-kicker">Medicine details</p>
+                    <h3 class="text-base font-semibold text-ink-900">{{ $medicine->name }}</h3>
+                </div>
+                <a href="{{ route('pharmacy.medicines.show', $medicine) }}" class="ui-btn-secondary">Back</a>
+            </div>
+            <div class="ui-card-body">
+                @if($errors->any())
+                    <div class="mb-4">
+                        <x-ui.banner tone="danger" title="Please fix the following:">
+                            <ul class="list-disc space-y-1 pl-5">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
+                        </x-ui.banner>
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('pharmacy.medicines.update',$medicine) }}" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    @csrf @method('PUT')
+                    <div class="sm:col-span-2">
+                        <label class="ui-label" for="name">Name <span class="text-danger">*</span></label>
+                        <input name="name" id="name" value="{{ old('name',$medicine->name) }}" class="ui-input mt-1" required>
+                    </div>
+                    <div>
+                        <label class="ui-label" for="medicine_category_id">Category</label>
+                        <select name="medicine_category_id" id="medicine_category_id" class="ui-input mt-1">
+                            <option value="">—</option>
+                            @foreach($categories as $c)<option value="{{$c->id}}" @selected(old('medicine_category_id',$medicine->medicine_category_id)==$c->id)>{{$c->name}}</option>@endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="ui-label" for="medicine_company_id">Company</label>
+                        <select name="medicine_company_id" id="medicine_company_id" class="ui-input mt-1">
+                            <option value="">—</option>
+                            @foreach($companies as $c)<option value="{{$c->id}}" @selected(old('medicine_company_id',$medicine->medicine_company_id)==$c->id)>{{$c->name}}</option>@endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="ui-label" for="generic_name">Generic Name</label>
+                        <input name="generic_name" id="generic_name" value="{{ old('generic_name',$medicine->generic_name) }}" class="ui-input mt-1">
+                    </div>
+                    <div>
+                        <label class="ui-label" for="unit">Unit</label>
+                        <input name="unit" id="unit" value="{{ old('unit',$medicine->unit) }}" class="ui-input mt-1">
+                    </div>
+                    <div>
+                        <label class="ui-label" for="selling_price">Selling Price <span class="text-danger">*</span></label>
+                        <input type="number" step="0.01" min="0" name="selling_price" id="selling_price" value="{{ old('selling_price',$medicine->selling_price) }}" class="ui-input mt-1" required>
+                    </div>
+                    <div>
+                        <label class="ui-label" for="tax_percent">Tax %</label>
+                        <input type="number" step="0.01" min="0" name="tax_percent" id="tax_percent" value="{{ old('tax_percent',$medicine->tax_percent) }}" class="ui-input mt-1">
+                    </div>
+                    <div>
+                        <label class="ui-label" for="min_stock_level">Min Stock Level</label>
+                        <input type="number" min="0" name="min_stock_level" id="min_stock_level" value="{{ old('min_stock_level',$medicine->min_stock_level) }}" class="ui-input mt-1">
+                    </div>
+                    <div>
+                        <label class="ui-label" for="reorder_level">Reorder Level</label>
+                        <input type="number" min="0" name="reorder_level" id="reorder_level" value="{{ old('reorder_level',$medicine->reorder_level) }}" class="ui-input mt-1">
+                    </div>
+                    <div class="flex items-end">
+                        <label class="flex items-center gap-2 text-sm text-ink-700">
+                            <input type="checkbox" name="is_active" value="1" class="rounded border-ink-300 text-brand-700 focus:ring-brand-500/25" @checked(old('is_active',$medicine->is_active))>
+                            <span>Active</span>
+                        </label>
+                    </div>
+                    <div class="sm:col-span-2 flex items-center gap-3 border-t border-ink-200 pt-4">
+                        <button class="ui-btn-primary">Update Medicine</button>
+                        <a href="{{ route('pharmacy.medicines.show', $medicine) }}" class="ui-btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 </x-app-layout>

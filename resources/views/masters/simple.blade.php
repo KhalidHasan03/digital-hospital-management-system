@@ -1,35 +1,90 @@
 <x-app-layout>
-    <x-slot name="header"><div class="flex justify-between items-center"><h2 class="font-semibold text-xl text-gray-800 leading-tight">Master: {{ $resource }}</h2><a href="{{ route('masters.index') }}" class="text-indigo-600">Back</a></div></x-slot>
-    <div class="py-6"><div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-4">
-        @if(session('status'))<div class="p-3 bg-green-100 text-green-800 rounded">{{ session('status') }}</div>@endif
-        <div class="bg-white p-4 shadow-sm rounded">
-            <form method="POST" action="{{ route('masters.'.$resource.'.store') }}" class="grid grid-cols-3 gap-3">
-                @csrf
-                @include('masters._fields', ['item' => null, 'resource' => $resource])
-                <div class="col-span-3"><button class="px-4 py-2 bg-indigo-600 text-white rounded">Add</button></div>
-            </form>
+    <x-slot name="header">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <p class="ui-kicker">Master Data</p>
+                <h2 class="mt-1 text-xl font-semibold tracking-tight text-ink-900">{{ \Illuminate\Support\Str::of($resource)->replace('-', ' ')->title() }}</h2>
+            </div>
+            <a href="{{ route('masters.index') }}" class="ui-btn-secondary">Back</a>
         </div>
-        <div class="bg-white p-4 shadow-sm rounded overflow-x-auto">
-            <table class="min-w-full text-sm"><thead><tr class="border-b text-left"><th class="p-2">ID</th><th class="p-2">Name</th><th class="p-2">Active</th><th class="p-2">Actions</th></tr></thead>
-            <tbody>
-            @foreach($items as $item)
-                <tr class="border-b align-top">
-                    <td class="p-2">{{ $item->id }}</td>
-                    <td class="p-2">
-                        <form method="POST" action="{{ route('masters.'.$resource.'.update', $item->id) }}" class="grid grid-cols-3 gap-2">
-                            @csrf @method('PUT')
-                            @include('masters._fields', ['item' => $item, 'resource' => $resource])
-                            <div class="col-span-3"><button class="px-3 py-1 bg-blue-600 text-white rounded text-xs">Save</button></div>
-                        </form>
-                    </td>
-                    <td class="p-2">{{ ($item->is_active ?? true) ? 'Yes' : 'No' }}</td>
-                    <td class="p-2">
-                        <form method="POST" action="{{ route('masters.'.$resource.'.destroy',$item->id) }}">@csrf @method('DELETE')<button class="px-3 py-1 bg-red-600 text-white rounded text-xs" onclick="return confirm('Delete?')">Delete</button></form>
-                    </td>
-                </tr>
-            @endforeach
-            </tbody></table>
-            <div class="mt-3">{{ $items->links() }}</div>
+    </x-slot>
+    <div class="space-y-4">
+        @if(session('status'))<x-ui.banner variant="success">{{ session('status') }}</x-ui.banner>@endif
+
+        <div class="ui-card">
+            <div class="ui-card-header">
+                <div>
+                    <p class="ui-kicker">Add New</p>
+                    <p class="mt-1 text-sm text-ink-500">Create a new {{ \Illuminate\Support\Str::singular(str_replace('-', ' ', $resource)) }} record.</p>
+                </div>
+            </div>
+            <div class="ui-card-body">
+                <form method="POST" action="{{ route('masters.'.$resource.'.store') }}" class="grid grid-cols-1 gap-3 md:grid-cols-3">
+                    @csrf
+                    @include('masters._fields', ['item' => null, 'resource' => $resource])
+                    <div class="md:col-span-3 flex items-center justify-end">
+                        <button class="ui-btn-primary">Add</button>
+                    </div>
+                </form>
+            </div>
         </div>
-    </div></div>
+
+        <div class="ui-card">
+            <div class="ui-card-header">
+                <div>
+                    <p class="ui-kicker">Records</p>
+                    <p class="mt-1 text-sm text-ink-500">Edit inline or remove unused entries.</p>
+                </div>
+                <span class="ui-pill ui-pill-neutral tabular-nums">{{ $items->total() }} total</span>
+            </div>
+            <div class="ui-table-wrap">
+                <table class="ui-table">
+                    <thead>
+                        <tr>
+                            <th class="ui-th">ID</th>
+                            <th class="ui-th">Details</th>
+                            <th class="ui-th">Status</th>
+                            <th class="ui-th text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @forelse($items as $item)
+                        <tr class="align-top">
+                            <td class="ui-td-num w-20">{{ $item->id }}</td>
+                            <td class="ui-td">
+                                <form method="POST" action="{{ route('masters.'.$resource.'.update', $item->id) }}" class="grid grid-cols-1 gap-2 md:grid-cols-3">
+                                    @csrf @method('PUT')
+                                    @include('masters._fields', ['item' => $item, 'resource' => $resource])
+                                    <div class="md:col-span-3">
+                                        <button class="ui-btn-secondary !px-3 !py-1.5 !text-xs">Save</button>
+                                    </div>
+                                </form>
+                            </td>
+                            <td class="ui-td">
+                                @if($item->is_active ?? true)
+                                    <x-ui.status-pill status="active">Active</x-ui.status-pill>
+                                @else
+                                    <x-ui.status-pill status="inactive">Inactive</x-ui.status-pill>
+                                @endif
+                            </td>
+                            <td class="ui-td text-right">
+                                <form method="POST" action="{{ route('masters.'.$resource.'.destroy',$item->id) }}" class="inline">
+                                    @csrf @method('DELETE')
+                                    <button class="ui-btn-danger !px-3 !py-1.5 !text-xs" onclick="return confirm('Delete?')">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-4 py-10">
+                                <x-ui.empty-state title="No records yet" description="Add the first {{ \Illuminate\Support\Str::singular(str_replace('-', ' ', $resource)) }} using the form above." />
+                            </td>
+                        </tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+            <div class="border-t border-ink-200 px-5 py-4">{{ $items->links() }}</div>
+        </div>
+    </div>
 </x-app-layout>
