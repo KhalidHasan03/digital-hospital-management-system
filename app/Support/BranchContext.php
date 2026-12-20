@@ -42,6 +42,13 @@ class BranchContext
         if ($default) {
             $this->setActiveBranch($default);
             session()->put(self::SESSION_KEY, $default->id);
+            return;
+        }
+
+        $sole = Branch::query()->where('is_active', true)->orderBy('id')->first();
+        if ($sole) {
+            $this->setActiveBranch($sole);
+            session()->put(self::SESSION_KEY, $sole->id);
         }
     }
 
@@ -142,8 +149,12 @@ class BranchContext
 
     public function defaultBranchFor(?User $user): ?Branch
     {
-        if (! $user || $this->isSuperAdmin($user)) {
+        if (! $user) {
             return null;
+        }
+
+        if ($this->isSuperAdmin($user)) {
+            return Branch::query()->where('is_active', true)->orderBy('id')->first();
         }
 
         $memberships = $user->activeBranchMemberships()
@@ -155,33 +166,12 @@ class BranchContext
             return null;
         }
 
-        $explicitDefault = $memberships->first(fn ($branch) => (bool) $branch->pivot?->is_default);
-        if ($explicitDefault) {
-            return $explicitDefault;
-        }
-
-        return $memberships->count() === 1 ? $memberships->first() : null;
+        return $memberships->first(fn ($branch) => (bool) $branch->pivot?->is_default) ?? $memberships->first();
     }
 
     public function requiresSelection(?User $user): bool
     {
-        if (! $user) {
-            return false;
-        }
-
-        if ($this->hasContext()) {
-            return false;
-        }
-
-        if (! $this->hasAnyActiveBranches()) {
-            return false;
-        }
-
-        if ($this->isSuperAdmin($user)) {
-            return true;
-        }
-
-        return $this->allowedBranches($user)->isNotEmpty();
+        return false;
     }
 
     public function hasAnyActiveBranches(): bool

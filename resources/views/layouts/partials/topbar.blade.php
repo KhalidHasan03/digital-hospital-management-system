@@ -29,14 +29,6 @@
         </div>
 
         <div class="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-            @if($activeBranch)
-                <a href="{{ route('branches.select') }}" class="hidden max-w-44 items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-2 text-xs font-semibold text-brand-800 transition hover:bg-brand-100/70 lg:inline-flex" title="Active branch: {{ $activeBranch->name }}">
-                    <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-success"></span>
-                    <span class="truncate tabular-nums">{{ $activeBranch->code }}</span>
-                    <span class="hidden truncate xl:inline">{{ $activeBranch->name }}</span>
-                </a>
-            @endif
-
             <x-dropdown align="right" width="56">
                 <x-slot name="trigger">
                     <button type="button" class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-brand-700 px-3 text-sm font-semibold text-white shadow-card transition hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500/35 focus:ring-offset-1" aria-label="Quick create">
@@ -81,7 +73,6 @@
                         <div class="truncate text-sm font-semibold text-ink-900">{{ Auth::user()?->name ?? 'User' }}</div>
                         <div class="truncate text-xs text-ink-500">{{ Auth::user()?->email ?? '' }}</div>
                     </div>
-                    <x-dropdown-link :href="route('branches.select')">{{ __('Switch Branch') }}</x-dropdown-link>
                     <x-dropdown-link :href="route('profile.edit')">{{ __('Profile') }}</x-dropdown-link>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

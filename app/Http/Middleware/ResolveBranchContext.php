@@ -23,29 +23,6 @@ class ResolveBranchContext
 
         $this->branchContext->resolveForUser($user);
 
-        $route = $request->route();
-        $routeName = $route?->getName();
-        $isBranchRoute = is_string($routeName) && str_starts_with($routeName, 'branches.');
-        $isExempt = $isBranchRoute
-            || $routeName === 'logout'
-            || (is_string($routeName) && str_starts_with($routeName, 'profile.'))
-            || (is_string($routeName) && str_starts_with($routeName, 'password.'))
-            || (is_string($routeName) && str_starts_with($routeName, 'verification.'));
-
-        if (! $this->branchContext->hasContext() && ! $isExempt) {
-            if ($this->branchContext->requiresSelection($user)) {
-                return redirect()->route('branches.select');
-            }
-
-            if (! $this->branchContext->hasAnyActiveBranches()) {
-                return $next($request);
-            }
-
-            if (! $this->branchContext->isSuperAdmin($user)) {
-                return redirect()->route('branches.select');
-            }
-        }
-
         return $next($request);
     }
 }

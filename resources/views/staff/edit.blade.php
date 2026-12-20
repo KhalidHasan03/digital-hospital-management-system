@@ -10,7 +10,7 @@
             <div class="ui-card-header">
                 <div>
                     <p class="ui-kicker">Staff Profile</p>
-                    <p class="mt-1 text-sm text-ink-500">Update staff details, roles, and branch memberships.</p>
+                    <p class="mt-1 text-sm text-ink-500">Update staff details and roles.</p>
                 </div>
                 <a href="{{ route('staff.index') }}" class="ui-btn-secondary">Back</a>
             </div>
@@ -70,8 +70,8 @@
                     <div class="md:col-span-2">
                         <span class="ui-label">Roles</span>
                         <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                            @php $selected = old('roles', $staff->user?->roles?->pluck('name')->all() ?? []); @endphp
                             @foreach($roles as $role)
+                                @php $selected = old('roles', $staff->user?->roles?->pluck('name')->all() ?? []); @endphp
                                 <label class="flex items-center gap-2 rounded-lg border border-ink-200 px-3 py-2 text-sm text-ink-700">
                                     <input type="checkbox" name="roles[]" value="{{$role->name}}" @checked(in_array($role->name,$selected)) class="rounded border-ink-300 text-brand-600 focus:ring-brand-500/25">
                                     <span>{{ $role->name }}</span>
@@ -79,19 +79,6 @@
                             @endforeach
                         </div>
                     </div>
-                    @if($branches->isNotEmpty())
-                    <div class="md:col-span-2">
-                        <span class="ui-label">Branch Memberships</span>
-                        <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                            @foreach($branches as $branch)
-                                <label class="flex items-center gap-2 rounded-lg border border-ink-200 px-3 py-2 text-sm text-ink-700">
-                                    <input type="checkbox" name="branch_ids[]" value="{{$branch->id}}" @checked(in_array($branch->id, old('branch_ids', $selectedBranchIds ?? []))) class="rounded border-ink-300 text-brand-600 focus:ring-brand-500/25">
-                                    <span>{{ $branch->name }} <span class="text-ink-400">({{ $branch->code }})</span></span>
-                                </label>
-                            @endforeach
-                        </div>
-                    </div>
-                    @endif
                     <div class="md:col-span-2 flex items-center justify-end gap-3 border-t border-ink-100 pt-4">
                         <a href="{{ route('staff.index') }}" class="ui-btn-secondary">Cancel</a>
                         <button class="ui-btn-primary">Update</button>

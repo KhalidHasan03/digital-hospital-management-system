@@ -24,7 +24,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink-200 px-4 py-3 sm:px-5">
                 <div>
                     <h2 class="text-sm font-semibold text-ink-900">Staff directory</h2>
-                    <p class="text-xs text-ink-500">Active branch-scoped staff records.</p>
+                    <p class="text-xs text-ink-500">Active staff records.</p>
                 </div>
                 <span class="ui-pill ui-pill-neutral tabular-nums">{{ $staff->total() }} total</span>
             </div>

@@ -75,8 +75,8 @@
                     <p class="mt-1 text-sm font-medium text-ink-900">{{ $staff?->designation?->name ?? 'Not assigned' }}</p>
                 </div>
                 <div class="px-5 py-4">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-ink-500">Branch</p>
-                    <p class="mt-1 text-sm font-medium text-ink-900">{{ $staff?->branch?->name ?? (session('active_branch_name') ?: 'Not assigned') }}</p>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-ink-500">Phone</p>
+                    <p class="mt-1 text-sm font-medium tabular-nums text-ink-900">{{ $staff?->phone ?? 'Not provided' }}</p>
                 </div>
                 <div class="px-5 py-4">
                     <p class="text-xs font-semibold uppercase tracking-wide text-ink-500">Account Status</p>

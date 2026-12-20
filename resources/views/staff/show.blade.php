@@ -94,16 +94,7 @@
                                 @endforelse
                             </dd>
                         </div>
-                        <div class="sm:col-span-2">
-                            <dt class="text-xs font-semibold uppercase tracking-[0.12em] text-ink-500">Active Branches</dt>
-                            <dd class="mt-2 flex flex-wrap gap-2">
-                                @forelse(($staff->user?->activeBranchMemberships ?? collect()) as $branch)
-                                    <span class="ui-pill ui-pill-neutral">{{ $branch->name }}</span>
-                                @empty
-                                    <span class="text-sm text-ink-500">No active branch memberships.</span>
-                                @endforelse
-                            </dd>
-                        </div>
+
                     </dl>
                 </div>
 

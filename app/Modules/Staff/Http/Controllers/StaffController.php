@@ -54,7 +54,7 @@ class StaffController extends Controller
     {
         $this->ensureBranchContext();
         $staff = $this->scopedQuery()
-            ->with(['user.roles', 'user.activeBranchMemberships', 'department', 'designation', 'specialization'])
+            ->with(['user.roles', 'department', 'designation', 'specialization'])
             ->findOrFail($staff);
 
         return view('staff.show', compact('staff'));
@@ -63,7 +63,7 @@ class StaffController extends Controller
     public function edit(Request $request, string $staff): View
     {
         $this->ensureBranchContext();
-        $staff = $this->scopedQuery()->with(['user.roles', 'user.activeBranchMemberships'])->findOrFail($staff);
+        $staff = $this->scopedQuery()->with(['user.roles'])->findOrFail($staff);
 
         return view('staff.edit', array_merge($this->formData($staff), compact('staff')));
     }
@@ -89,15 +89,11 @@ class StaffController extends Controller
 
     private function formData(?Staff $staff = null): array
     {
-        $user = request()->user('staff');
-
         return [
             'departments' => Department::orderBy('name')->get(),
             'designations' => Designation::orderBy('name')->get(),
             'specializations' => Specialization::orderBy('name')->get(),
             'roles' => Role::query()->where('guard_name', 'staff')->orderBy('name')->get(),
-            'branches' => $this->branchContext->allowedBranches($user),
-            'selectedBranchIds' => $staff?->user?->activeBranchMemberships()->pluck('branches.id')->map(fn ($id) => (int) $id)->all() ?? [],
         ];
     }
 

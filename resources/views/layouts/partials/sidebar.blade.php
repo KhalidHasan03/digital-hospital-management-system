@@ -24,15 +24,7 @@
             </span>
             <input id="sidebar-filter" x-model="sidebarFilter" type="search" placeholder="Filter modules..." class="ui-input h-10 rounded-lg py-2 pl-9 pr-3 text-sm" autocomplete="off" />
         </div>
-        @if($activeBranch)
-            <a href="{{ route('branches.select') }}" class="mt-3 flex items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50/70 px-3 py-2 transition hover:border-brand-300">
-                <span class="min-w-0">
-                    <span class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-700">Active Branch</span>
-                    <span class="block truncate text-sm font-semibold text-ink-900">{{ $activeBranch->name }}</span>
-                </span>
-                <span class="shrink-0 rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-brand-800 ring-1 ring-brand-100 tabular-nums">{{ $activeBranch->code }}</span>
-            </a>
-        @endif
+
     </div>
 
     <nav class="flex-1 overflow-y-auto px-3 py-4">
