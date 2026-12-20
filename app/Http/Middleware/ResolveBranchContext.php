@@ -23,6 +23,11 @@ class ResolveBranchContext
 
         $this->branchContext->resolveForUser($user);
 
+        if ($this->branchContext->requiresSelection($user)
+            && ! in_array($request->route()?->getName(), ['branches.select', 'branches.switch'], true)) {
+            return redirect()->route('branches.select');
+        }
+
         return $next($request);
     }
 }

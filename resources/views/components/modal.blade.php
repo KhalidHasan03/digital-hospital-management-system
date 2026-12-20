@@ -69,7 +69,7 @@ $maxWidth = [
 
     <div
         x-show="show"
-        class="relative z-modal mb-6 overflow-hidden rounded-xl border border-ink-200 bg-white shadow-overlay transform transition-all sm:mx-auto sm:w-full {{ $maxWidth }}"
+        class="relative z-modal mx-auto mb-6 w-full overflow-hidden rounded-xl border border-ink-200 bg-white shadow-overlay transform transition-all sm:w-full {{ $maxWidth }}"
         x-transition:enter="ease-out duration-200"
         x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
         x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"

@@ -1,7 +1,7 @@
 <div x-show="quickFindOpen && (matchingModules().length > 0 || quickFindResults.length > 0 || quickFindLoading || quickFindError || globalSearch.trim().length >= 2)"
      x-cloak
-     @click.outside="if (!$event.target.closest('#global-quick-find')) quickFindOpen = false"
-     class="absolute right-3 top-[4.25rem] z-popover w-[min(calc(100vw-1.5rem),30rem)] overflow-hidden rounded-xl border border-ink-200 bg-white shadow-overlay sm:right-5 lg:right-6">
+     @click.outside="if (!$event.target.closest('#global-quick-find') && !$event.target.closest('#mobile-quick-find')) quickFindOpen = false"
+     class="absolute left-3 right-3 top-[4.25rem] z-popover overflow-hidden rounded-xl border border-ink-200 bg-white shadow-overlay sm:left-auto sm:right-5 sm:w-[30rem] lg:right-6">
     <div class="border-b border-ink-100 px-4 py-3">
         <p class="ui-kicker">Quick Find</p>
         <p class="mt-1 text-xs text-ink-500">Search modules and records in your active branch.</p>

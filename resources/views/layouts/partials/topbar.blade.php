@@ -10,7 +10,11 @@
             <x-icons.layout-grid class="h-4 w-4" />
         </a>
 
-        <div class="relative min-w-0 flex-1 md:max-w-md xl:max-w-lg">
+        <button type="button" class="ui-icon-btn shrink-0 sm:hidden" @click="mobileSearchOpen = !mobileSearchOpen; if(mobileSearchOpen){ $nextTick(() => $refs.mobileQuickFind?.focus()); }" aria-label="Search" :aria-expanded="mobileSearchOpen.toString()">
+            <x-icons.search class="h-4 w-4" />
+        </button>
+
+        <div class="relative hidden min-w-0 flex-1 sm:block md:max-w-md xl:max-w-lg">
             <label class="sr-only" for="global-quick-find">Quick find</label>
             <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-400">
                 <x-icons.search class="h-4 w-4" />
@@ -23,7 +27,7 @@
                    @keydown.slash.window.prevent="if (!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) $el.focus()"
                    type="search"
                    placeholder="Search patient, invoice, module..."
-                   class="ui-input h-10 w-full rounded-lg border-ink-200 bg-slate-50/70 py-2 pl-9 pr-14 text-sm"
+                   class="ui-input h-10 w-full rounded-lg border-ink-200 bg-slate-50/70 py-2 pl-9 pr-10 text-sm lg:pr-14"
                    autocomplete="off" />
             <span class="pointer-events-none absolute inset-y-0 right-3 hidden items-center text-[10px] font-semibold tracking-wide text-ink-400 lg:flex">/</span>
         </div>
@@ -62,10 +66,10 @@
 
             <x-dropdown align="right" width="56">
                 <x-slot name="trigger">
-                    <button class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-ink-200 bg-white px-2.5 text-sm font-medium text-ink-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:ring-offset-1" aria-label="User menu">
+                    <button class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-2 text-sm font-medium text-ink-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:ring-offset-1 sm:gap-2 sm:px-2.5" aria-label="User menu">
                         <span class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-brand-700 text-[11px] font-bold text-white">{{ strtoupper(substr(Auth::user()?->name ?? 'U', 0, 1)) }}</span>
                         <span class="hidden max-w-28 truncate md:block">{{ Auth::user()?->name ?? 'User' }}</span>
-                        <x-icons.chevron-down class="h-4 w-4 text-ink-400" />
+                        <x-icons.chevron-down class="hidden h-4 w-4 text-ink-400 sm:block" />
                     </button>
                 </x-slot>
                 <x-slot name="content">
@@ -80,6 +84,25 @@
                     </form>
                 </x-slot>
             </x-dropdown>
+        </div>
+    </div>
+
+    <div x-show="mobileSearchOpen" x-cloak x-transition class="border-t border-ink-200 bg-white px-3 py-3 sm:hidden">
+        <div class="relative">
+            <label class="sr-only" for="mobile-quick-find">Quick find</label>
+            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-400">
+                <x-icons.search class="h-4 w-4" />
+            </span>
+            <input id="mobile-quick-find"
+                   x-ref="mobileQuickFind"
+                   x-model="globalSearch"
+                   @input.debounce.250ms="runQuickFind($event.target.value)"
+                   @focus="quickFindOpen = true"
+                   @keydown.escape="mobileSearchOpen = false; quickFindOpen = false"
+                   type="search"
+                   placeholder="Search patient, invoice, module..."
+                   class="ui-input h-10 w-full rounded-lg border-ink-200 bg-slate-50/70 py-2 pl-9 pr-3 text-sm"
+                   autocomplete="off" />
         </div>
     </div>
 </header>

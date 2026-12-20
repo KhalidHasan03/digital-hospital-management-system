@@ -73,7 +73,10 @@ class HrFinanceFrontOfficeIsolationTest extends TestCase
         $this->get(route('finance.income.index'))->assertOk()->assertSee('OPD Income')->assertDontSee('Other Branch Income');
         $this->get(route('finance.expense.index'))->assertOk()->assertSee('Electricity')->assertDontSee('Other Branch Expense');
         $this->get(route('front-office.phone-calls.index'))->assertOk()->assertSee('Caller A')->assertDontSee('Caller B');
-        $this->get(route('front-office.postal.index'))->assertOk()->assertSee('R1')->assertDontSee('R2');
+        $this->get(route('front-office.postal.index'))
+            ->assertOk()
+            ->assertSee('>R1</td>', escape: false)
+            ->assertDontSee('>R2</td>', escape: false);
 
         $this->actingAs($userB, 'staff');
         $this->get(route('finance.income.index'))->assertOk()->assertDontSee('OPD Income')->assertSee('Other Branch Income');

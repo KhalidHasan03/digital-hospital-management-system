@@ -25,6 +25,7 @@
             sidebarCollapsed: localStorage.getItem('hms.sidebarCollapsed') === '1',
             sidebarFilter: '',
             globalSearch: '',
+            mobileSearchOpen: false,
             bannerOpen: true,
             quickFindOpen: false,
             quickFindLoading: false,
@@ -72,19 +73,21 @@
 
             @include('layouts.partials.sidebar', ['navGroups' => $navGroups, 'activeBranch' => $activeBranch])
 
-            <div class="relative min-w-0 transition-[padding] duration-200" :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-[272px]'">
+            <div class="relative min-w-0 overflow-x-hidden transition-[padding] duration-200" :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-[272px]'">
                 @include('layouts.partials.topbar', ['activeBranch' => $activeBranch, 'quickActions' => $quickActions])
 
                 @include('layouts.partials.quick-find')
 
-                <main class="px-4 py-5 sm:px-6 lg:px-7">
+                <main class="min-w-0 px-3 py-4 sm:px-6 sm:py-5 lg:px-7">
                     @isset($header)
-                        <div class="mb-5 border-b border-ink-200 pb-5">
+                        <div class="mb-4 border-b border-ink-200 pb-4 sm:mb-5 sm:pb-5">
                             <div class="min-w-0">{{ $header }}</div>
                         </div>
                     @endisset
 
-                    {{ $slot }}
+                    <div class="min-w-0">
+                        {{ $slot }}
+                    </div>
                 </main>
             </div>
         </div>

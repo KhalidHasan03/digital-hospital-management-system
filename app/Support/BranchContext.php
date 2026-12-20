@@ -42,14 +42,10 @@ class BranchContext
         if ($default) {
             $this->setActiveBranch($default);
             session()->put(self::SESSION_KEY, $default->id);
+
             return;
         }
 
-        $sole = Branch::query()->where('is_active', true)->orderBy('id')->first();
-        if ($sole) {
-            $this->setActiveBranch($sole);
-            session()->put(self::SESSION_KEY, $sole->id);
-        }
     }
 
     public function setActiveBranchId(?int $branchId): void
@@ -137,9 +133,7 @@ class BranchContext
             return true;
         }
 
-        $activeBranchIds = Branch::query()->where('is_active', true)->pluck('id');
-
-        return $activeBranchIds->count() === 1 && (int) $activeBranchIds->first() === $branchId;
+        return false;
     }
 
     public function allowedBranches(?User $user): Collection
@@ -157,9 +151,7 @@ class BranchContext
             return $memberships;
         }
 
-        $active = Branch::query()->where('is_active', true)->orderBy('name')->get();
-
-        return $active->count() === 1 ? $active : collect();
+        return collect();
     }
 
     public function defaultBranchFor(?User $user): ?Branch
@@ -169,12 +161,8 @@ class BranchContext
         }
 
         $activeBranches = Branch::query()->where('is_active', true)->orderBy('id')->get();
-        if ($activeBranches->count() === 1) {
-            return $activeBranches->first();
-        }
-
         if ($this->isSuperAdmin($user)) {
-            return $activeBranches->first();
+            return null;
         }
 
         $memberships = $user->activeBranchMemberships()
@@ -183,15 +171,19 @@ class BranchContext
             ->get();
 
         if ($memberships->isEmpty()) {
-            return $activeBranches->first();
+            return null;
         }
 
-        return $memberships->first(fn ($branch) => (bool) $branch->pivot?->is_default) ?? $memberships->first();
+        $defaults = $memberships->filter(fn ($branch) => (bool) $branch->pivot?->is_default);
+
+        return $memberships->count() === 1
+            ? $memberships->first()
+            : ($defaults->count() === 1 ? $defaults->first() : null);
     }
 
     public function requiresSelection(?User $user): bool
     {
-        return false;
+        return $this->hasAnyActiveBranches() && ! $this->hasContext();
     }
 
     public function hasAnyActiveBranches(): bool

@@ -28,11 +28,9 @@ class AuthenticatedSessionController extends Controller
         $user = $request->user('staff');
         $branchContext->resolveForUser($user);
 
-        if ($branchContext->requiresSelection($user)) {
-            return redirect()->route('branches.select');
-        }
-
-        if (! $branchContext->hasContext() && $branchContext->hasAnyActiveBranches() && ! $branchContext->isSuperAdmin($user)) {
+        if (! $branchContext->hasContext() && $branchContext->hasAnyActiveBranches()
+            && ! $branchContext->isSuperAdmin($user)
+            && $user->activeBranchMemberships()->doesntExist()) {
             Auth::guard('staff')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -40,6 +38,10 @@ class AuthenticatedSessionController extends Controller
             return back()->withErrors([
                 'email' => 'No active branch membership is assigned to this account.',
             ])->onlyInput('email');
+        }
+
+        if ($branchContext->requiresSelection($user)) {
+            return redirect()->route('branches.select');
         }
 
         return redirect()->intended(route('dashboard', absolute: false));
