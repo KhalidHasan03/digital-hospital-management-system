@@ -129,9 +129,17 @@ class BranchContext
             return true;
         }
 
-        return $user->activeBranchMemberships()
+        $hasMembership = $user->activeBranchMemberships()
             ->where('branches.id', $branchId)
             ->exists();
+
+        if ($hasMembership) {
+            return true;
+        }
+
+        $activeBranchIds = Branch::query()->where('is_active', true)->pluck('id');
+
+        return $activeBranchIds->count() === 1 && (int) $activeBranchIds->first() === $branchId;
     }
 
     public function allowedBranches(?User $user): Collection
@@ -144,7 +152,14 @@ class BranchContext
             return Branch::query()->where('is_active', true)->orderBy('name')->get();
         }
 
-        return $user->activeBranchMemberships()->orderBy('name')->get();
+        $memberships = $user->activeBranchMemberships()->orderBy('name')->get();
+        if ($memberships->isNotEmpty()) {
+            return $memberships;
+        }
+
+        $active = Branch::query()->where('is_active', true)->orderBy('name')->get();
+
+        return $active->count() === 1 ? $active : collect();
     }
 
     public function defaultBranchFor(?User $user): ?Branch
@@ -153,8 +168,13 @@ class BranchContext
             return null;
         }
 
+        $activeBranches = Branch::query()->where('is_active', true)->orderBy('id')->get();
+        if ($activeBranches->count() === 1) {
+            return $activeBranches->first();
+        }
+
         if ($this->isSuperAdmin($user)) {
-            return Branch::query()->where('is_active', true)->orderBy('id')->first();
+            return $activeBranches->first();
         }
 
         $memberships = $user->activeBranchMemberships()
@@ -163,7 +183,7 @@ class BranchContext
             ->get();
 
         if ($memberships->isEmpty()) {
-            return null;
+            return $activeBranches->first();
         }
 
         return $memberships->first(fn ($branch) => (bool) $branch->pivot?->is_default) ?? $memberships->first();
