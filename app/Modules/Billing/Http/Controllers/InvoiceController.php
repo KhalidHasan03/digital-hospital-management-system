@@ -52,6 +52,38 @@ class InvoiceController extends Controller
         return view('billing.invoices.index', compact('invoices', 'search', 'status', 'outstandingCount', 'outstandingSum'));
     }
 
+    public function hub(): View
+    {
+        $this->authorize('viewAny', Invoice::class);
+
+        $summary = [
+            'total' => Invoice::query()->count(),
+            'outstanding_count' => Invoice::query()->where('due_amount', '>', 0)->count(),
+            'outstanding_sum' => (float) Invoice::query()->where('due_amount', '>', 0)->sum('due_amount'),
+            'collected_sum' => (float) Invoice::query()->sum('paid_amount') - (float) Invoice::query()->sum('refund_amount'),
+            'paid_count' => Invoice::query()->where('status', 'paid')->count(),
+            'partial_count' => Invoice::query()->where('status', 'partially_paid')->count(),
+            'issued_count' => Invoice::query()->where('status', 'issued')->count(),
+            'void_count' => Invoice::query()->where('status', 'void')->count(),
+        ];
+
+        $recentInvoices = Invoice::query()
+            ->with(['patient', 'bill'])
+            ->latest()
+            ->limit(8)
+            ->get();
+
+        $outstandingInvoices = Invoice::query()
+            ->with(['patient'])
+            ->where('due_amount', '>', 0)
+            ->orderByDesc('due_amount')
+            ->orderByDesc('invoice_date')
+            ->limit(6)
+            ->get();
+
+        return view('billing.hub', compact('summary', 'recentInvoices', 'outstandingInvoices'));
+    }
+
     public function create(): View
     {
         $this->authorize('create', Invoice::class);

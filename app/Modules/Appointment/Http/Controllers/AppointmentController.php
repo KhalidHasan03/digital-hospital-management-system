@@ -41,8 +41,9 @@ class AppointmentController extends Controller
         }
         $appointments = $q->paginate(20)->withQueryString();
         $doctors = $this->doctorQuery()->orderBy('name')->get();
+        $patients = $this->patientQuery()->orderBy('name')->limit(200)->get();
 
-        return view('appointments.index', compact('appointments', 'doctors', 'date', 'doctor'));
+        return view('appointments.index', compact('appointments', 'doctors', 'patients', 'date', 'doctor'));
     }
 
     public function create(): View
