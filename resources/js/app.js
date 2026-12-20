@@ -1,9 +1,27 @@
-import './charts';
 import './bootstrap';
+import './charts';
 
 import Alpine from 'alpinejs';
 
 window.Alpine = Alpine;
+
+document.addEventListener('alpine:init', () => {
+    Alpine.store('shell', {
+        sidebarOpen: false,
+        sidebarCollapsed: localStorage.getItem('hms.sidebarCollapsed') === '1',
+        toggleSidebar() {
+            if (window.innerWidth < 1024) {
+                this.sidebarOpen = !this.sidebarOpen;
+                return;
+            }
+            this.sidebarCollapsed = !this.sidebarCollapsed;
+            localStorage.setItem('hms.sidebarCollapsed', this.sidebarCollapsed ? '1' : '0');
+        },
+        closeMobile() {
+            this.sidebarOpen = false;
+        },
+    });
+});
 
 Alpine.start();
 

@@ -4,12 +4,12 @@
 
 @layer base {
     :root {
-        --color-canvas: 246 248 247;
-        --color-surface: 255 255 255;
-        --color-ink: 23 35 38;
-        --color-muted: 95 112 117;
-        --color-line: 217 227 225;
-        --color-brand: 18 75 86;
+        --canvas: 243 245 247;
+        --surface: 255 255 255;
+        --ink: 15 23 42;
+        --muted: 100 116 139;
+        --line: 226 232 240;
+        --brand: 15 118 110;
     }
 
     html {
@@ -29,7 +29,7 @@
     }
 
     thead {
-        @apply bg-slate-50/80 text-[11px] uppercase tracking-wider text-ink-500;
+        @apply bg-slate-50/80 text-[11px] uppercase tracking-[0.08em] text-ink-500;
     }
 
     th {
@@ -44,16 +44,16 @@
         @apply bg-brand-50/40;
     }
 
-    input:not([type='checkbox']):not([type='radio']):not([type='file']),
+    input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']),
     select,
     textarea {
-        @apply border-ink-200 bg-white text-ink-900 placeholder:text-ink-400 focus:border-brand-500 focus:ring-brand-500/30;
+        @apply border-ink-200 bg-white text-ink-900 placeholder:text-ink-400 focus:border-brand-500 focus:ring-brand-500/25;
     }
 
     select:not([multiple]):not(.ui-select-custom) {
         appearance: none;
         padding-right: 2.25rem !important;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='%235f7075' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E") !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E") !important;
         background-position: right 0.65rem center !important;
         background-repeat: no-repeat !important;
         background-size: 1rem !important;
@@ -62,7 +62,7 @@
     input[aria-invalid='true'],
     select[aria-invalid='true'],
     textarea[aria-invalid='true'] {
-        @apply border-danger focus:border-danger focus:ring-danger/30;
+        @apply border-danger focus:border-danger focus:ring-danger/25;
     }
 }
 
@@ -71,16 +71,78 @@
         @apply bg-white border border-ink-200 rounded-xl shadow-card;
     }
 
+    .ui-card-header {
+        @apply flex items-start justify-between gap-4 border-b border-ink-200 px-5 py-4;
+    }
+
+    .ui-card-body {
+        @apply px-5 py-4;
+    }
+
     .ui-label {
         @apply block text-sm font-medium text-ink-700;
     }
 
     .ui-input {
-        @apply block w-full rounded-lg border-ink-200 bg-white text-ink-900 shadow-none placeholder:text-ink-400 focus:border-brand-600 focus:ring-brand-600;
+        @apply block w-full rounded-lg border-ink-200 bg-white text-ink-900 shadow-none placeholder:text-ink-400 focus:border-brand-600 focus:ring-brand-600/20;
     }
 
     .ui-link {
         @apply text-brand-700 hover:text-brand-800 underline-offset-2 hover:underline;
+    }
+
+    .ui-kicker {
+        @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-500;
+    }
+
+    .ui-btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .ui-btn-primary {
+        @apply ui-btn bg-brand-700 text-white shadow-card hover:bg-brand-800 focus:ring-brand-500/35;
+    }
+
+    .ui-btn-secondary {
+        @apply ui-btn border border-ink-200 bg-white text-ink-700 hover:bg-slate-50 hover:text-ink-900 focus:ring-brand-500/25;
+    }
+
+    .ui-btn-danger {
+        @apply ui-btn bg-danger text-white hover:bg-rose-700 focus:ring-danger/30;
+    }
+
+    .ui-icon-btn {
+        @apply inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ink-200 bg-white text-ink-500 transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500/25;
+    }
+
+    .ui-pill {
+        @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset;
+    }
+
+    .ui-pill-success { @apply bg-success-soft text-success ring-success-ring; }
+    .ui-pill-warning { @apply bg-warning-soft text-warning ring-warning-ring; }
+    .ui-pill-danger { @apply bg-danger-soft text-danger ring-danger-ring; }
+    .ui-pill-info { @apply bg-info-soft text-info ring-info-ring; }
+    .ui-pill-neutral { @apply bg-slate-100 text-slate-700 ring-slate-200; }
+
+    .ui-table-wrap {
+        @apply overflow-x-auto;
+    }
+
+    .ui-table {
+        @apply min-w-full text-sm;
+    }
+
+    .ui-th {
+        @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500;
+    }
+
+    .ui-td {
+        @apply px-4 py-3 align-middle text-ink-700;
+    }
+
+    .ui-td-num {
+        @apply px-4 py-3 text-right align-middle font-medium text-ink-900 tabular-nums;
     }
 
     .tabular-nums {
@@ -89,6 +151,30 @@
 
     .ui-select-custom {
         background-image: none !important;
+    }
+
+    .ui-modal-header {
+        @apply flex items-start justify-between gap-4 border-b border-brand-900/10 bg-brand-800 px-5 py-4 text-white;
+    }
+
+    .ui-modal-body {
+        @apply px-5 py-5;
+    }
+
+    .ui-modal-footer {
+        @apply flex flex-col-reverse gap-2 border-t border-ink-200 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-end;
+    }
+
+    .ui-sidebar-link {
+        @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition focus:outline-none focus:ring-2 focus:ring-brand-500/35;
+    }
+
+    .ui-sidebar-link-active {
+        @apply bg-brand-700 text-white shadow-card;
+    }
+
+    .ui-sidebar-link-idle {
+        @apply text-ink-600 hover:bg-brand-50 hover:text-brand-800;
     }
 
     form[aria-busy='true'] button:not([type])[aria-busy='true']::after,

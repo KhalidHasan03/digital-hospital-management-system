@@ -1,48 +1,71 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Select Branch') }}
-        </h2>
+        <div class="min-w-0">
+            <p class="ui-kicker">Administration</p>
+            <h1 class="mt-1 text-xl font-semibold tracking-tight text-ink-900">{{ __('Select Branch') }}</h1>
+            <p class="mt-1 text-sm text-ink-500">Choose the active branch for this session.</p>
+        </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900 space-y-4">
-                    @if ($currentBranch)
-                        <p class="text-sm text-gray-600">Current branch: <span class="font-medium text-gray-900">{{ $currentBranch->name }} ({{ $currentBranch->code }})</span></p>
-                    @else
-                        <p class="text-sm text-amber-700">No active branch is selected for this session.</p>
-                    @endif
-
-                    @if ($branches->isEmpty())
-                        <p class="text-sm text-red-700">No active branch is assigned to your account. Contact an administrator.</p>
-                    @else
-                        <form method="POST" action="{{ route('branches.switch') }}" class="space-y-4">
-                            @csrf
-                            <div>
-                                <x-input-label for="branch_id" :value="__('Active Branch')" />
-                                <select id="branch_id" name="branch_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                                    <option value="">{{ __('Select a branch') }}</option>
-                                    @foreach ($branches as $branch)
-                                        <option value="{{ $branch->id }}" @selected(old('branch_id', $currentBranch?->id) == $branch->id)>
-                                            {{ $branch->name }} ({{ $branch->code }})
-                                        </option>
-                                    @endforeach
-                                </select>
-                                <x-input-error :messages="$errors->get('branch_id')" class="mt-2" />
-                            </div>
-
-                            <div class="flex items-center gap-3">
-                                <x-primary-button>{{ __('Continue') }}</x-primary-button>
-                                @if (! $requiresSelection && $currentBranch)
-                                    <a href="{{ route('dashboard') }}" class="text-sm text-gray-600 underline">Cancel</a>
-                                @endif
-                            </div>
-                        </form>
-                    @endif
+    <div class="mx-auto max-w-2xl space-y-4">
+        @if ($currentBranch)
+            <div class="ui-card flex items-center justify-between gap-3 px-4 py-3">
+                <div class="min-w-0">
+                    <p class="text-sm text-ink-500">Current branch</p>
+                    <p class="mt-0.5 truncate font-semibold text-ink-900">
+                        {{ $currentBranch->name }}
+                        <span class="font-medium text-ink-400 tabular-nums">({{ $currentBranch->code }})</span>
+                    </p>
                 </div>
+                <span class="ui-pill ui-pill-success">Active</span>
             </div>
-        </div>
+        @else
+            <div class="rounded-xl border border-warning-ring bg-warning-soft px-4 py-3 text-sm text-warning" role="status">
+                No active branch is selected for this session.
+            </div>
+        @endif
+
+        @if ($branches->isEmpty())
+            <div class="rounded-xl border border-danger-ring bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">
+                No active branch is assigned to your account. Contact an administrator.
+            </div>
+        @else
+            <div class="ui-card">
+                <div class="ui-card-header">
+                    <div>
+                        <h2 class="text-base font-semibold text-ink-900">Branch Access</h2>
+                        <p class="mt-1 text-sm text-ink-500">Your data and actions will be scoped to the selected branch.</p>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ route('branches.switch') }}" class="ui-card-body space-y-5">
+                    @csrf
+                    <div>
+                        <label for="branch_id" class="ui-label">{{ __('Active Branch') }}</label>
+                        <div class="relative mt-1.5">
+                            <select id="branch_id" name="branch_id" class="ui-input ui-select-custom h-11 pr-10" @error('branch_id') aria-invalid="true" @enderror>
+                                <option value="">{{ __('Select a branch') }}</option>
+                                @foreach ($branches as $branch)
+                                    <option value="{{ $branch->id }}" @selected(old('branch_id', $currentBranch?->id) == $branch->id)>
+                                        {{ $branch->name }} ({{ $branch->code }})
+                                    </option>
+                                @endforeach
+                            </select>
+                            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-ink-400">
+                                <x-icons.chevron-down class="h-4 w-4" />
+                            </span>
+                        </div>
+                        <x-input-error :messages="$errors->get('branch_id')" class="mt-2" />
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button type="submit" class="ui-btn-primary">{{ __('Continue') }}</button>
+                        @if (! $requiresSelection && $currentBranch)
+                            <a href="{{ route('dashboard') }}" class="ui-btn-secondary">{{ __('Cancel') }}</a>
+                        @endif
+                    </div>
+                </form>
+            </div>
+        @endif
     </div>
 </x-app-layout>

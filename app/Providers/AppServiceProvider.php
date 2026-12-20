@@ -40,6 +40,7 @@ use App\Support\BranchContext;
 use App\Support\Dashboard\WidgetRegistry;
 use App\Support\SettingsService;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -52,6 +53,63 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        View::composer(['layouts.app', 'layouts.partials.sidebar', 'layouts.partials.topbar', 'layouts.partials.quick-find'], function ($view): void {
+            $activeBranch = app(BranchContext::class)->current();
+            $user = auth('staff')->user();
+
+            $navGroups = [
+                'Core Operations' => [
+                    ['label' => 'Dashboard', 'route' => 'dashboard', 'active' => 'dashboard', 'permission' => null, 'icon' => 'layout-grid'],
+                    ['label' => 'Front Office', 'route' => 'front-office.visitors.index', 'active' => 'front-office.*', 'permission' => 'front-office.view', 'icon' => 'clipboard-list'],
+                    ['label' => 'Patients', 'route' => 'patients.index', 'active' => 'patients.*', 'permission' => 'patients.view', 'icon' => 'users'],
+                    ['label' => 'Appointments', 'route' => 'appointments.index', 'active' => 'appointments.*', 'permission' => 'appointments.view', 'icon' => 'calendar-check'],
+                ],
+                'Clinical' => [
+                    ['label' => 'OPD', 'route' => 'opd.visits.index', 'active' => 'opd.*', 'permission' => 'opd.view', 'icon' => 'stethoscope'],
+                    ['label' => 'IPD', 'route' => 'ipd.admissions.index', 'active' => 'ipd.*', 'permission' => 'ipd.view', 'icon' => 'bed-double'],
+                    ['label' => 'Beds', 'route' => 'beds.status', 'active' => 'beds.*', 'permission' => 'beds.view', 'icon' => 'bed'],
+                    ['label' => 'Pharmacy', 'route' => 'pharmacy.medicines.index', 'active' => 'pharmacy.*', 'permission' => 'pharmacy.view', 'icon' => 'pills'],
+                    ['label' => 'Pathology', 'route' => 'pathology.bills.index', 'active' => 'pathology.*', 'permission' => 'pathology.view', 'icon' => 'flask-conical'],
+                    ['label' => 'Radiology', 'route' => 'radiology.bills.index', 'active' => 'radiology.*', 'permission' => 'radiology.view', 'icon' => 'scan'],
+                    ['label' => 'Blood Bank', 'route' => 'blood-bank.index', 'active' => 'blood-bank.*', 'permission' => 'blood-bank.view', 'icon' => 'droplet'],
+                    ['label' => 'Ambulance', 'route' => 'ambulance.index', 'active' => 'ambulance.*', 'permission' => 'ambulance.view', 'icon' => 'ambulance'],
+                    ['label' => 'Birth / Death', 'route' => 'vital.index', 'active' => 'vital.*', 'permission' => 'vital.view', 'icon' => 'clipboard-list'],
+                ],
+                'Administration' => [
+                    ['label' => 'Billing', 'route' => 'billing.invoices.index', 'active' => 'billing.*', 'permission' => 'billing.view', 'icon' => 'receipt'],
+                    ['label' => 'Finance', 'route' => 'finance.income.index', 'active' => 'finance.*', 'permission' => 'finance.view', 'icon' => 'receipt'],
+                    ['label' => 'HR', 'route' => 'hr.attendance.index', 'active' => 'hr.*', 'permission' => 'hr.view', 'icon' => 'users'],
+                    ['label' => 'Referrals', 'route' => 'referrals.index', 'active' => 'referrals.*', 'permission' => 'referral.view', 'icon' => 'clipboard-list'],
+                    ['label' => 'Reports', 'route' => 'reports.index', 'active' => 'reports.*', 'permission' => 'reports.view', 'icon' => 'receipt'],
+                    ['label' => 'Staff', 'route' => 'staff.index', 'active' => 'staff.*', 'permission' => 'staff.view', 'icon' => 'users'],
+                    ['label' => 'Masters', 'route' => 'masters.index', 'active' => 'masters.*', 'permission' => 'settings.view', 'icon' => 'shield'],
+                ],
+            ];
+
+            $quickActions = [
+                ['label' => 'New Patient', 'route' => 'patients.create', 'permission' => 'patients.add', 'icon' => 'users'],
+                ['label' => 'New Appointment', 'route' => 'appointments.create', 'permission' => 'appointments.add', 'icon' => 'calendar-check'],
+                ['label' => 'New OPD Visit', 'route' => 'opd.visits.create', 'permission' => 'opd.add', 'icon' => 'stethoscope'],
+                ['label' => 'New Invoice', 'route' => 'billing.invoices.create', 'permission' => 'billing.add', 'icon' => 'receipt'],
+            ];
+
+            $quickFindModules = collect($navGroups)
+                ->flatMap(fn ($items, $group) => collect($items)
+                    ->filter(fn ($item) => empty($item['permission']) || $user?->can($item['permission']))
+                    ->map(fn ($item) => [
+                        'label' => __($item['label']),
+                        'group' => $group,
+                        'url' => route($item['route']),
+                    ]))
+                ->values()
+                ->all();
+
+            $view->with('activeBranch', $view->getData()['activeBranch'] ?? $activeBranch);
+            $view->with('navGroups', $view->getData()['navGroups'] ?? $navGroups);
+            $view->with('quickActions', $view->getData()['quickActions'] ?? $quickActions);
+            $view->with('quickFindModules', $view->getData()['quickFindModules'] ?? $quickFindModules);
+        });
+
         Gate::policy(Appointment::class, AppointmentPolicy::class);
         Gate::policy(Patient::class, PatientPolicy::class);
         Gate::policy(OpdVisit::class, OpdVisitPolicy::class);
