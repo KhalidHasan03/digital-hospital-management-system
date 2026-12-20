@@ -33,7 +33,7 @@
                         </div>
                     </div>
                     <div class="ui-card-body">
-                        <form method="POST" action="{{ route('hr.leaves.types.store') }}" class="space-y-3">@csrf
+                        <form method="POST" action="{{ route('hr.leave-types.store') }}" class="space-y-3">@csrf
                             <div>
                                 <span class="ui-label">Name</span>
                                 <input name="name" placeholder="Name" class="ui-input mt-1.5 h-11" required>
@@ -59,7 +59,7 @@
                         </div>
                     </div>
                     <div class="ui-card-body">
-                        <form method="POST" action="{{ route('hr.leaves.store') }}" class="grid grid-cols-1 gap-3 md:grid-cols-2">@csrf
+                        <form method="POST" action="{{ route('hr.leaves.request.store') }}" class="grid grid-cols-1 gap-3 md:grid-cols-2">@csrf
                             <div>
                                 <span class="ui-label">Staff</span>
                                 <select name="staff_id" class="ui-input ui-select-custom mt-1.5 h-11 pr-10" required><option value="">Staff</option>@foreach($staff as $member)<option value="{{ $member->id }}">{{ $member->name }}</option>@endforeach</select>

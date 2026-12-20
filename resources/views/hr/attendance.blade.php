@@ -93,7 +93,7 @@
                             </div>
                         </div>
                         <div class="ui-card-body">
-                            <form method="POST" action="{{ route('hr.roster.store') }}" class="space-y-3">@csrf
+                            <form method="POST" action="{{ route('hr.attendance.roster.store') }}" class="space-y-3">@csrf
                                 <div>
                                     <span class="ui-label">Staff</span>
                                     <select name="staff_id" class="ui-input ui-select-custom mt-1.5 h-11 pr-10" required><option value="">Select staff</option>@foreach($staff as $member)<option value="{{ $member->id }}">{{ $member->name }}</option>@endforeach</select>

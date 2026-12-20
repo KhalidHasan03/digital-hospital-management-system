@@ -13,8 +13,11 @@ class ProfileController extends Controller
 {
     public function edit(Request $request): View
     {
+        $user = $request->user('staff');
+        $user?->loadMissing(['staff.department', 'staff.designation', 'staff.branch', 'roles']);
+
         return view('profile.edit', [
-            'user' => $request->user('staff'),
+            'user' => $user,
         ]);
     }
 
