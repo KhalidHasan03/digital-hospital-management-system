@@ -44,7 +44,7 @@ class LabTestController extends Controller
         return back()->with('status', 'Test saved.');
     }
 
-    public function storeParameter(Request $request, string $labType, LabTest $test): RedirectResponse
+    public function storeParameter(Request $request, LabTest $test, string $labType): RedirectResponse
     {
         abort_unless($test->lab_type === $labType, 404);
         $data = $request->validate([
