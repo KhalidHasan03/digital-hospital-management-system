@@ -52,12 +52,16 @@ class BranchContext
     {
         $this->activeBranchId = $branchId;
         $this->activeBranch = null;
+        $this->resolved = true;
+        $this->resolvedForUserId = auth('staff')->id();
     }
 
     public function setActiveBranch(?Branch $branch): void
     {
         $this->activeBranch = $branch;
         $this->activeBranchId = $branch?->id;
+        $this->resolved = true;
+        $this->resolvedForUserId = auth('staff')->id();
     }
 
     public function clear(): void

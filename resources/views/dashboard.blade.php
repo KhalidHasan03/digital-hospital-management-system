@@ -29,6 +29,9 @@
             ->filter(fn ($widget) => (int) ($widget['data']['count'] ?? 0) > 0)
             ->values();
         $occupancy = $summary['occupancy'] ?? ['total' => 0, 'occupied' => 0, 'available' => 0, 'percent' => 0];
+        $revenueAfterRefunds = max(0, (float) ($summary['net_revenue_mtd'] ?? 0));
+        $revenueBeforeRefunds = $revenueAfterRefunds + max(0, (float) ($summary['refund_mtd'] ?? 0));
+        $revenueRetention = $revenueBeforeRefunds > 0 ? ($revenueAfterRefunds / $revenueBeforeRefunds) * 100 : 0;
         $hasIncomeExpense = collect($monthly ?? [])->contains(fn ($row) => (float) ($row['income'] ?? 0) > 0 || (float) ($row['expense'] ?? 0) > 0);
         $incomeByModuleTotal = collect($incomeByModule ?? [])->sum(fn ($row) => (float) ($row['total'] ?? 0));
         $moduleColors = ['#0f766e', '#14b8a6', '#0ea5e9', '#64748b', '#f59e0b', '#e11d48', '#84cc16', '#6366f1'];
@@ -72,7 +75,7 @@
                     <span class="font-medium text-ink-700 tabular-nums">{{ $currencySymbol }} {{ number_format((float) $summary['refund_mtd'], 2) }}</span>
                 </div>
                 <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                    <div class="h-full rounded-full bg-success" style="width: {{ max(4, min(100, ((float) $summary['net_revenue_mtd'] > 0 ? 72 : 8))) }}%"></div>
+                    <div class="h-full rounded-full bg-success" style="width: {{ max(4, min(100, $revenueRetention)) }}%"></div>
                 </div>
             </article>
 
@@ -335,11 +338,22 @@
                 <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
                     @forelse($bloodStockData['items'] ?? [] as $item)
                         @php([$group, $units] = array_pad(explode(':', $item, 2), 2, '0'))
+                        @php($group = trim($group))
                         @php($count = (int) trim((string) $units))
-                        <div class="rounded-xl border {{ $count > 0 ? 'border-success-ring bg-success-soft/40' : 'border-ink-200 bg-slate-50/60' }} px-3 py-3">
+                        @php($bloodCardStyles = [
+                            'A+' => ['border-rose-300 bg-rose-50', 'text-rose-700', 'bg-rose-500'],
+                            'A-' => ['border-orange-300 bg-orange-50', 'text-orange-700', 'bg-orange-500'],
+                            'B+' => ['border-amber-300 bg-amber-50', 'text-amber-700', 'bg-amber-500'],
+                            'B-' => ['border-emerald-300 bg-emerald-50', 'text-emerald-700', 'bg-emerald-500'],
+                            'AB+' => ['border-sky-300 bg-sky-50', 'text-sky-700', 'bg-sky-500'],
+                            'AB-' => ['border-indigo-300 bg-indigo-50', 'text-indigo-700', 'bg-indigo-500'],
+                            'O+' => ['border-violet-300 bg-violet-50', 'text-violet-700', 'bg-violet-500'],
+                            'O-' => ['border-cyan-300 bg-cyan-50', 'text-cyan-700', 'bg-cyan-500'],
+                        ][$group] ?? ['border-ink-200 bg-slate-50/60', 'text-ink-500', 'bg-slate-300'])
+                        <div class="rounded-xl border {{ $bloodCardStyles[0] }} px-3 py-3">
                             <div class="flex items-center justify-between gap-2">
-                                <p class="text-xs font-semibold uppercase tracking-wide text-ink-500">{{ trim($group) }}</p>
-                                <span class="h-2 w-2 rounded-full {{ $count > 0 ? 'bg-success' : 'bg-slate-300' }}"></span>
+                                <p class="text-xs font-bold uppercase tracking-wide {{ $bloodCardStyles[1] }}">{{ $group }}</p>
+                                <span class="h-2 w-2 rounded-full {{ $bloodCardStyles[2] }} {{ $count > 0 ? '' : 'opacity-35' }}"></span>
                             </div>
                             <p class="mt-2 text-2xl font-semibold tracking-tight text-ink-900 tabular-nums">{{ $count }}</p>
                             <p class="text-xs text-ink-500">bags available</p>

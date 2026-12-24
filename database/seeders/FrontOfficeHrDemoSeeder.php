@@ -12,6 +12,7 @@ use App\Models\PostalDispatch;
 use App\Models\Shift;
 use App\Models\Staff;
 use App\Models\StaffAttendance;
+use App\Support\BranchContext;
 use Illuminate\Database\Seeder;
 
 class FrontOfficeHrDemoSeeder extends Seeder
@@ -24,11 +25,13 @@ class FrontOfficeHrDemoSeeder extends Seeder
         }
 
         PhoneCallLog::firstOrCreate(['name' => 'Demo Caller', 'call_date' => now()->toDateString(), 'call_type' => 'incoming'], [
+            'branch_id' => app(BranchContext::class)->id(),
             'phone' => '01700000000',
             'subject' => 'Appointment inquiry',
             'note' => 'Seeded demo call',
         ]);
         PostalDispatch::firstOrCreate(['reference_no' => 'POST-0001'], [
+            'branch_id' => app(BranchContext::class)->id(),
             'type' => 'receive',
             'from_title' => 'City Lab',
             'to_title' => 'Hospital Admin',
@@ -37,6 +40,7 @@ class FrontOfficeHrDemoSeeder extends Seeder
             'note' => 'Seeded postal record',
         ]);
         Complaint::firstOrCreate(['complainant_name' => 'Demo Complainant', 'date' => now()->toDateString()], [
+            'branch_id' => app(BranchContext::class)->id(),
             'phone' => '01800000000',
             'complaint_type' => 'Service',
             'source' => 'Front Desk',
@@ -49,6 +53,7 @@ class FrontOfficeHrDemoSeeder extends Seeder
             'staff_id' => $staff->id,
             'attendance_date' => now()->toDateString(),
         ], [
+            'branch_id' => app(BranchContext::class)->id(),
             'status' => 'present',
             'check_in' => '09:00:00',
             'check_out' => '17:00:00',
@@ -61,6 +66,7 @@ class FrontOfficeHrDemoSeeder extends Seeder
             'staff_id' => $staff->id,
             'roster_date' => now()->toDateString(),
         ], [
+            'branch_id' => app(BranchContext::class)->id(),
             'shift_id' => $shift?->id,
             'note' => 'Seeded roster',
         ]);
@@ -71,6 +77,7 @@ class FrontOfficeHrDemoSeeder extends Seeder
             'leave_type_id' => $type->id,
             'from_date' => now()->addDays(7)->toDateString(),
         ], [
+            'branch_id' => app(BranchContext::class)->id(),
             'to_date' => now()->addDays(8)->toDateString(),
             'days' => 2,
             'reason' => 'Seeded leave request',
@@ -82,6 +89,7 @@ class FrontOfficeHrDemoSeeder extends Seeder
             'staff_id' => $staff->id,
             'month' => $month,
         ], [
+            'branch_id' => app(BranchContext::class)->id(),
             'basic_salary' => 30000,
             'allowances' => 2000,
             'deductions' => 500,

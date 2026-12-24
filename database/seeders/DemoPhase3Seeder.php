@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Appointment;
+use App\Models\Branch;
 use App\Models\DoctorSchedule;
 use App\Models\Patient;
 use App\Models\Shift;
@@ -11,12 +12,18 @@ use App\Modules\Appointment\Services\AppointmentService;
 use App\Modules\Billing\Services\PaymentService;
 use App\Modules\Opd\Services\OpdClinicalService;
 use App\Modules\Opd\Services\OpdService;
+use App\Support\BranchContext;
 use Illuminate\Database\Seeder;
 
 class DemoPhase3Seeder extends Seeder
 {
     public function run(): void
     {
+        $branch = Branch::query()->where('code', 'MAIN')->first();
+        if ($branch) {
+            app(BranchContext::class)->setActiveBranch($branch);
+        }
+
         $doctor = Staff::query()->where('is_doctor', true)->where('is_active', true)->first();
         $patients = Patient::query()->where('is_active', true)->where('is_dead', false)->take(6)->get();
         if (! $doctor || $patients->count() < 4) {
@@ -26,7 +33,7 @@ class DemoPhase3Seeder extends Seeder
         $shift = Shift::firstOrCreate(['name' => 'OPD Morning'], ['start_time' => '09:00:00', 'end_time' => '13:00:00', 'is_active' => true]);
         foreach ([1, 2, 3, 4, 5] as $weekday) {
             DoctorSchedule::updateOrCreate(
-                ['doctor_id' => $doctor->id, 'weekday' => $weekday, 'shift_id' => $shift->id],
+                ['doctor_id' => $doctor->id, 'branch_id' => $branch?->id, 'weekday' => $weekday, 'shift_id' => $shift->id],
                 ['slot_minutes' => 15, 'max_patients' => 20, 'is_active' => true]
             );
         }
@@ -86,10 +93,11 @@ class DemoPhase3Seeder extends Seeder
         }
 
         // OPD visit with case/checkup/prescription
+        $checkedAppointment = $appointments[Appointment::STATUS_CHECKED_IN];
         $visit = $opd->create([
-            'patient_id' => $patients[0]->id,
+            'patient_id' => $checkedAppointment->patient_id,
             'doctor_id' => $doctor->id,
-            'appointment_id' => $appointments[Appointment::STATUS_CHECKED_IN]?->id,
+            'appointment_id' => $checkedAppointment->id,
             'visit_at' => now(),
             'consultation_fee' => 500,
             'symptoms' => 'Fever and cough',
@@ -109,7 +117,7 @@ class DemoPhase3Seeder extends Seeder
 
         // second visit shares same open case (explicit reuse)
         $visit2 = $opd->create([
-            'patient_id' => $patients[0]->id,
+            'patient_id' => $checkedAppointment->patient_id,
             'doctor_id' => $doctor->id,
             'case_reference_id' => $visit->case_reference_id,
             'visit_at' => now()->addDay(),

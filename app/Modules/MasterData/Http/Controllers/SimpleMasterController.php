@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BedAllotment;
 use App\Models\BedGroup;
 use App\Models\BedType;
+use App\Models\ChargeCategory;
 use App\Models\Floor;
 use App\Support\BranchContext;
 use Illuminate\Http\RedirectResponse;
@@ -23,8 +24,20 @@ class SimpleMasterController extends Controller
         $model = $request->route('model');
         $resource = $request->route('resource');
         $items = $this->scopedQuery($model, $resource)->latest('id')->paginate(20);
+        $options = match ($resource) {
+            'charges' => ['chargeCategories' => ChargeCategory::query()->where('is_active', true)->orderBy('name')->get()],
+            'bed-groups' => [
+                'floors' => Floor::query()->where('is_active', true)->orderBy('name')->get(),
+                'bedTypes' => BedType::query()->where('is_active', true)->orderBy('name')->get(),
+            ],
+            'beds' => [
+                'bedGroups' => BedGroup::query()->where('is_active', true)->orderBy('name')->get(),
+                'bedTypes' => BedType::query()->where('is_active', true)->orderBy('name')->get(),
+            ],
+            default => [],
+        };
 
-        return view('masters.simple', compact('items', 'resource', 'model'));
+        return view('masters.simple', compact('items', 'resource', 'model', 'options'));
     }
 
     public function store(Request $request): RedirectResponse

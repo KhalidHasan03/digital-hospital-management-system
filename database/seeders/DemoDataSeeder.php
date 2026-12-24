@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Bed;
 use App\Models\BedGroup;
 use App\Models\BedType;
+use App\Models\Branch;
 use App\Models\Charge;
 use App\Models\ChargeCategory;
 use App\Models\Department;
@@ -23,6 +24,7 @@ class DemoDataSeeder extends Seeder
 {
     public function run(): void
     {
+        $branch = Branch::query()->where('code', 'MAIN')->firstOrFail();
         $this->call(DemoUsersSeeder::class);
 
         $departments = collect([
@@ -47,17 +49,31 @@ class DemoDataSeeder extends Seeder
             ['name' => 'Health Shield TPA', 'code' => 'HSTPA', 'phone' => '01720000002'],
         ])->map(fn ($t) => TpaOrganization::firstOrCreate(['code' => $t['code']], $t + ['is_active' => true]));
 
-        $floor = Floor::firstOrCreate(['code' => 'F1'], ['name' => 'First Floor', 'is_active' => true]);
+        $floor = Floor::withoutBranchScope()->firstOrCreate(['code' => 'F1'], ['branch_id' => $branch->id, 'name' => 'First Floor', 'is_active' => true]);
+        if ((int) $floor->branch_id !== (int) $branch->id) {
+            $floor->update(['branch_id' => $branch->id]);
+        }
         $bedTypeGeneral = BedType::firstOrCreate(['name' => 'General'], ['is_active' => true]);
         $bedTypeCabin = BedType::firstOrCreate(['name' => 'Cabin'], ['is_active' => true]);
-        $ward = BedGroup::firstOrCreate(['name' => 'General Ward A'], ['floor_id' => $floor->id, 'bed_type_id' => $bedTypeGeneral->id, 'is_active' => true]);
-        $cabin = BedGroup::firstOrCreate(['name' => 'Cabin Block'], ['floor_id' => $floor->id, 'bed_type_id' => $bedTypeCabin->id, 'is_active' => true]);
+        $ward = BedGroup::withoutBranchScope()->firstOrCreate(['name' => 'General Ward A'], ['branch_id' => $branch->id, 'floor_id' => $floor->id, 'bed_type_id' => $bedTypeGeneral->id, 'is_active' => true]);
+        $cabin = BedGroup::withoutBranchScope()->firstOrCreate(['name' => 'Cabin Block'], ['branch_id' => $branch->id, 'floor_id' => $floor->id, 'bed_type_id' => $bedTypeCabin->id, 'is_active' => true]);
+        foreach ([$ward, $cabin] as $group) {
+            if ((int) $group->branch_id !== (int) $branch->id) {
+                $group->update(['branch_id' => $branch->id]);
+            }
+        }
 
         foreach (range(1, 6) as $i) {
-            Bed::firstOrCreate(['name' => 'G-'.$i], ['bed_group_id' => $ward->id, 'bed_type_id' => $bedTypeGeneral->id, 'daily_charge' => 1500, 'status' => 'active', 'is_active' => true]);
+            $bed = Bed::withoutBranchScope()->firstOrCreate(['name' => 'G-'.$i], ['branch_id' => $branch->id, 'bed_group_id' => $ward->id, 'bed_type_id' => $bedTypeGeneral->id, 'daily_charge' => 1500, 'status' => 'active', 'is_active' => true]);
+            if ((int) $bed->branch_id !== (int) $branch->id) {
+                $bed->update(['branch_id' => $branch->id]);
+            }
         }
         foreach (range(1, 3) as $i) {
-            Bed::firstOrCreate(['name' => 'C-'.$i], ['bed_group_id' => $cabin->id, 'bed_type_id' => $bedTypeCabin->id, 'daily_charge' => 3500, 'status' => 'active', 'is_active' => true]);
+            $bed = Bed::withoutBranchScope()->firstOrCreate(['name' => 'C-'.$i], ['branch_id' => $branch->id, 'bed_group_id' => $cabin->id, 'bed_type_id' => $bedTypeCabin->id, 'daily_charge' => 3500, 'status' => 'active', 'is_active' => true]);
+            if ((int) $bed->branch_id !== (int) $branch->id) {
+                $bed->update(['branch_id' => $branch->id]);
+            }
         }
 
         $cat = ChargeCategory::firstOrCreate(['name' => 'Consultation'], ['type' => 'opd', 'is_active' => true]);
@@ -71,6 +87,7 @@ class DemoDataSeeder extends Seeder
             $patient = Patient::firstOrCreate(
                 ['phone' => $phone, 'name' => 'Demo Patient '.$i],
                 [
+                    'branch_id' => $branch->id,
                     'patient_no' => $seq->next('PAT'),
                     'gender' => $i % 2 === 0 ? 'female' : 'male',
                     'dob' => now()->subYears(20 + ($i % 30))->toDateString(),
@@ -81,6 +98,9 @@ class DemoDataSeeder extends Seeder
                     'is_dead' => false,
                 ]
             );
+            if ((int) $patient->branch_id !== (int) $branch->id) {
+                $patient->update(['branch_id' => $branch->id]);
+            }
             if (! $patient->qr_code_path || ! $patient->barcode_path) {
                 $patient->update($codes->generatePatientCodes($patient->patient_no));
             }
@@ -98,6 +118,7 @@ class DemoDataSeeder extends Seeder
             ['user_id' => $user->id],
             [
                 'employee_no' => app(SequenceGenerator::class)->next('EMP'),
+                'branch_id' => Branch::query()->where('code', 'MAIN')->value('id'),
                 'name' => $name,
                 'email' => $email,
                 'is_active' => true,
@@ -110,6 +131,7 @@ class DemoDataSeeder extends Seeder
             ]
         );
         $staff->update([
+            'branch_id' => Branch::query()->where('code', 'MAIN')->value('id'),
             'name' => $name,
             'email' => $email,
             'department_id' => $deptId,

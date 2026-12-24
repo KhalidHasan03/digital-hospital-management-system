@@ -36,7 +36,7 @@ $navGroups = [
                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.5v15m7.5-7.5h-15M6.75 7.5h10.5v9H6.75z"/></svg>
             </span>
             <span x-show="!sidebarCollapsed" x-transition class="min-w-0 overflow-hidden">
-                <span class="block truncate text-sm font-semibold tracking-tight text-ink-900">{{ config('app.name', 'Smart Hospital') }}</span>
+                <span class="block truncate text-sm font-semibold tracking-tight text-ink-900">{{ config('app.name', 'United Hospital Limited') }}</span>
                 <span class="block truncate text-[11px] uppercase tracking-[0.18em] text-ink-500">Clinical Console</span>
             </span>
         </a>

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Branch;
 use App\Models\Setting;
+use App\Support\BranchContext;
 use Illuminate\Database\Seeder;
 
 class SettingsSeeder extends Seeder
@@ -14,9 +15,10 @@ class SettingsSeeder extends Seeder
             ['code' => 'MAIN'],
             ['name' => 'Main Branch', 'is_active' => true]
         );
+        app(BranchContext::class)->setActiveBranch($branch);
 
         $defaults = [
-            ['group' => 'general', 'key' => 'hospital_name', 'value' => 'Smart Hospital & Research Center'],
+            ['group' => 'general', 'key' => 'hospital_name', 'value' => 'United Hospital Limited'],
             ['group' => 'general', 'key' => 'currency', 'value' => 'BDT'],
             ['group' => 'general', 'key' => 'currency_symbol', 'value' => '৳'],
             ['group' => 'general', 'key' => 'timezone', 'value' => 'Asia/Dhaka'],

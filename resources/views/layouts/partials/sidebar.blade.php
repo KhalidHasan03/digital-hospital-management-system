@@ -7,7 +7,7 @@
                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.5v15m7.5-7.5h-15M6.75 7.5h10.5v9H6.75z"/></svg>
             </span>
             <span x-show="!sidebarCollapsed" x-transition.opacity class="min-w-0 overflow-hidden">
-                <span class="block truncate text-sm font-semibold tracking-tight text-ink-900">{{ config('app.name', 'Smart Hospital') }}</span>
+                <span class="block truncate text-sm font-semibold tracking-tight text-ink-900">{{ config('app.name', 'United Hospital Limited') }}</span>
                 <span class="block truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-500">Clinical ERP</span>
             </span>
         </a>
@@ -57,7 +57,7 @@
 
     <div class="border-t border-ink-200 px-4 py-3">
         <div class="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-400">
-            <span x-show="!sidebarCollapsed" class="truncate">Smart Hospital ERP</span>
+            <span x-show="!sidebarCollapsed" class="truncate">United Hospital Limited ERP</span>
             <span class="shrink-0 tabular-nums">v1.0</span>
         </div>
     </div>

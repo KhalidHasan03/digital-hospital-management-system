@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\Patient;
 use App\Models\ReferralPerson;
 use App\Models\ReferralRecord;
+use App\Support\BranchContext;
 use App\Support\SequenceGenerator;
 use Illuminate\Database\Seeder;
 
@@ -20,6 +21,7 @@ class VitalReferralDemoSeeder extends Seeder
 
         if ($patient && BirthRecord::query()->count() === 0) {
             BirthRecord::create([
+                'branch_id' => app(BranchContext::class)->id(),
                 'certificate_no' => $sequences->next('BIRTH'),
                 'child_name' => 'Demo Baby',
                 'gender' => 'female',
@@ -34,6 +36,7 @@ class VitalReferralDemoSeeder extends Seeder
         $deceased = Patient::query()->where('is_dead', false)->where('is_active', true)->orderBy('id')->skip(1)->first();
         if ($deceased && DeathRecord::query()->count() === 0) {
             DeathRecord::create([
+                'branch_id' => app(BranchContext::class)->id(),
                 'certificate_no' => $sequences->next('DEATH'),
                 'patient_id' => $deceased->id,
                 'death_at' => now()->subDay(),

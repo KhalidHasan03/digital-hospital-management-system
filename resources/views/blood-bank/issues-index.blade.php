@@ -27,9 +27,19 @@
                 <div class="ui-card-body">
                     <div class="flex flex-wrap gap-2">
                         @forelse($stock as $g)
-                            <span class="inline-flex items-center gap-2 rounded-lg border border-ink-200 bg-slate-50/70 px-3 py-2 text-sm">
-                                <x-ui.status-pill status="info" :label="$g->name" />
-                                <span class="font-semibold text-ink-900 tabular-nums">{{ $g->available_bags_count }}</span>
+                            @php($groupStyles = [
+                                'A+' => 'border-rose-300 bg-rose-50 text-rose-700',
+                                'A-' => 'border-orange-300 bg-orange-50 text-orange-700',
+                                'B+' => 'border-amber-300 bg-amber-50 text-amber-700',
+                                'B-' => 'border-emerald-300 bg-emerald-50 text-emerald-700',
+                                'AB+' => 'border-sky-300 bg-sky-50 text-sky-700',
+                                'AB-' => 'border-indigo-300 bg-indigo-50 text-indigo-700',
+                                'O+' => 'border-violet-300 bg-violet-50 text-violet-700',
+                                'O-' => 'border-cyan-300 bg-cyan-50 text-cyan-700',
+                            ][$g->name] ?? 'border-ink-200 bg-slate-50/70 text-ink-700')
+                            <span class="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm {{ $groupStyles }}">
+                                <span class="text-sm font-bold uppercase tracking-wide">{{ $g->name }}</span>
+                                <span class="font-semibold tabular-nums">{{ $g->available_bags_count }}</span>
                             </span>
                         @empty
                             <p class="text-sm text-ink-500">No blood groups configured yet.</p>

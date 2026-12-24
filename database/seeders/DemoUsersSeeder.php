@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Branch;
 use App\Models\Staff;
 use App\Models\User;
 use App\Support\SequenceGenerator;
@@ -12,6 +13,7 @@ class DemoUsersSeeder extends Seeder
 {
     public function run(): void
     {
+        $branch = Branch::query()->where('code', 'MAIN')->first();
         $defaults = [
             'Admin' => 'admin2@hms.test',
             'Doctor' => 'doctor@hms.test',
@@ -29,12 +31,18 @@ class DemoUsersSeeder extends Seeder
                 ['email' => $email],
                 ['name' => $name, 'password' => Hash::make('password'), 'email_verified_at' => now()]
             );
+            if ($branch) {
+                $user->branches()->syncWithoutDetaching([
+                    $branch->id => ['is_active' => true, 'is_default' => true],
+                ]);
+            }
             $user->syncRoles([$role]);
 
-            Staff::query()->firstOrCreate(
+            $staff = Staff::query()->firstOrCreate(
                 ['user_id' => $user->id],
                 [
                     'employee_no' => app(SequenceGenerator::class)->next('EMP'),
+                    'branch_id' => $branch?->id,
                     'name' => $name,
                     'email' => $email,
                     'is_active' => true,
@@ -42,6 +50,9 @@ class DemoUsersSeeder extends Seeder
                     'joined_on' => now()->toDateString(),
                 ]
             );
+            if ($branch && (int) $staff->branch_id !== (int) $branch->id) {
+                $staff->update(['branch_id' => $branch->id]);
+            }
         }
     }
 }
